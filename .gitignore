@@ -1,2 +1,6 @@
 /.lake/
 /vendor/
+/aeneas/engine/target/
+/aeneas/engine/*.llbc
+/aeneas/engine/Cargo.lock
+/aeneas/lean/.lake/
