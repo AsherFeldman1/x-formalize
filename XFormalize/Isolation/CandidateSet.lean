@@ -3,7 +3,7 @@ import XFormalize.Isolation.Attention
 /-!
 # `candidate_set_attention` breaks isolation
 
-The Dec 3, 2026 commit added `CandidateSetBlock`
+The Dec 3, 2026 snapshot (`f8902ae`) first published `CandidateSetBlock`
 (`phoenix/xrex/models/candidate_set_block.py`). When the model config sets
 `candidate_set_attention` (default `False`,
 `phoenix/xrex/models/recsys_model.py:1746`), the block runs on the candidate

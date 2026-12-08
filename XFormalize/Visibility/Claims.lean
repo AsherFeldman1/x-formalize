@@ -41,8 +41,10 @@ extends `TIMELINE_HOME`'s user and post lists with drops.
 
 Claim: the recommendations verdict is the follow-feed verdict, or the post is
 withheld by a drop rule. This must hold after `gated` re-sorts both levels by
-severity, and whatever else differs (more hydrators requested, so possibly
-more failures). -/
+severity. Both levels are evaluated on the same data: a rule shared by the two
+lists has the same truth and contribution in each. The failed-hydrator sets may
+differ, but they decide only whether the evaluation is complete, never the
+verdict. -/
 def RecommendationsStricter : Prop :=
   ∀ (applies : Nat → Bool) (hasMustHave : Hydrators → Bool) (failedH failedR : Hydrators)
     (userH postH userR postR : List (Row P Leaf)),

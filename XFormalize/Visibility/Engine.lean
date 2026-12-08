@@ -178,7 +178,7 @@ inductive Verdict where
   | shown (labelInterstitial : Option (Decided P.L)) (media : Option (Decided P.M))
       (engagement : Option (Decided (List P.R)))
 
-/-- `Decision` (`engine.rs:232`). `LimitedEngagement` is modeled as its list
+/-- `Decision` (`engine.rs:235`). `LimitedEngagement` is modeled as its list
 of reasons. -/
 structure Decision where
   labelInterstitial : Option (Decided P.L) := none
@@ -259,7 +259,7 @@ def Decision.step (d : Decision P) (id : Nat) (name : String) (kind : ActionKind
         ⟨none, if added then .addedEngagementReason else .duplicateEngagementReason, reads,
           { d with engagement := some { lim with value := rs } }⟩
 
-/-- `Decision::finish` (`engine.rs:315`). -/
+/-- `Decision::finish` (`engine.rs:314`). -/
 def Decision.finish (d : Decision P) : Verdict P :=
   .shown d.labelInterstitial d.media d.engagement
 
@@ -324,13 +324,13 @@ def foldTotal (applies : Nat → Bool) : List (Row P Leaf) → Folded P → Fold
       let rest := foldTotal applies rs step.1
       (rest.1, ⟨r.name, truth, step.2.1, r.kind, step.2.2⟩ :: rest.2)
 
-/-- `Defaults::relied_on_by` (`action_kind.rs:165`). -/
+/-- `Defaults::relied_on_by` (`action_kind.rs:171`). -/
 def Defaults.reliedOnBy (d : Defaults) : Verdict P → Defaults
   | .withheld dec => d.keep (P.wKind dec.value).bucket
   | .fosnr dec => d.keep (P.nKind dec.value).bucket
   | .shown .. => d
 
-/-- `finish` (`engine.rs:200-230`). `failed` is the context's failed
+/-- `finish` (`engine.rs:200-232`). `failed` is the context's failed
 hydrators, and `hasMustHave` tells whether any of them is must-have. -/
 def finish (hasMustHave : Hydrators → Bool) (failed : Hydrators) (s : Folded P) : Evaluation P :=
   let verdict := s.terminal.getD s.decision.finish
@@ -343,7 +343,7 @@ def finish (hasMustHave : Hydrators → Bool) (failed : Hydrators) (s : Folded P
 def gated (rows : List (Row P Leaf)) : List (Row P Leaf) :=
   rows.mergeSort fun a b => decide (b.kind.severity ≤ a.kind.severity)
 
-/-- `PostPolicy::fold_post` under `NoTrace` (`engine.rs:378-404`): user rules,
+/-- `PostPolicy::fold_post` under `NoTrace` (`engine.rs:371-399`): user rules,
 then post rules unless the user rules already reached a verdict. -/
 def evaluateFast (applies : Nat → Bool) (hasMustHave : Hydrators → Bool) (failed : Hydrators)
     (user post : List (Row P Leaf)) : Evaluation P :=

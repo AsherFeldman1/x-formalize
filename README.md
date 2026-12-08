@@ -6,59 +6,78 @@ Machine-checked proofs, in Lean 4, about the code X published for its For You fe
 
 X's README makes specific promises about how posts are filtered. This repository
 turns those promises into theorems about the published code and proves them.
+Every claim below is about the published code at the pin, not about what runs
+in production.
 
 ## What is proved
 
 | X says | Theorem | Where |
 |---|---|---|
-| The "why was this hidden" explanation reflects the real decision. X checks this with randomized tests (`proptest/why_differential.rs`). | `why_agrees`: for every rule list, context and experiment assignment, the tracing evaluation behind the explanation returns exactly the evaluation serving uses, with the same verdict, the same fail-open report and the same completeness. | [`Visibility/Why.lean`](XFormalize/Visibility/Why.lean) |
-| Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, a recommended post gets exactly the verdict it would get in your follow feed, or is withheld by a drop rule. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean) |
-| (Not stated by X. The code fails open: a post can be shown even when data it needed failed to load.) | `failOpenReported`: when a post is shown, the reported fail-open defaults are exactly the data sources whose failure some rule papered over. Every fallback is reported. | [`Visibility/FailOpen.lean`](XFormalize/Visibility/FailOpen.lean) |
-| "Whether a post can be shown at all is decided separately, by visibility-filtering." | **Not when the check itself fails.** `failed_lookup_survives`: a post whose visibility lookup returned an error is never removed by the feed's visibility filters. `outage_keeps_everything`: if every call to visibility-filtering fails (service down, deadline passed), the visibility stage removes nothing. By contrast, `unanswered_post_removed`: a post the service *answers around* is marked `NotEvaluated` and dropped. | [`HomeMixer/VfStage.lean`](XFormalize/HomeMixer/VfStage.lean) |
-| "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | `candidate_isolation`: any stack of layers whose masks allow at most "history, plus yourself" isolates each candidate. `candidateSet_breaks_isolation`: the mask of the `candidate_set_attention` option added on Dec 3, 2026 (off by default) does not. | [`Isolation/`](XFormalize/Isolation/) |
+| Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, and given the same request data, the rule engine's verdict for a recommended post is exactly its follow-feed verdict, or the post is withheld by a drop rule. `extracted_stricter` states the same about the Aeneas extraction of the Rust engine. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean), extracted in [`Claim.lean`](aeneas/lean/VfEngine/Claim.lean) |
+| "Whether a post can be shown at all is decided separately, by visibility-filtering." | **Not when the check itself fails.** `failed_lookup_survives`: a post whose visibility lookup returned an error is never removed by the feed's two visibility filters (`VFFilter`, `AncillaryVFFilter`). `outage_keeps_everything`: if every call to visibility-filtering fails (service down, deadline passed), those filters remove nothing. By contrast, `unanswered_post_removed`: a post the service *answers around* is marked `NotEvaluated` and dropped. | [`HomeMixer/VfStage.lean`](XFormalize/HomeMixer/VfStage.lean) |
+| The "why was this hidden" explanation reflects the real decision. X tests the whole explanation path with randomized tests (`proptest/why_differential.rs`). | `why_agrees`: for the rule engine itself (`fold_post`), the tracing evaluation behind the explanation returns exactly the evaluation serving uses, for every rule list, context and experiment assignment: the same verdict, fail-open report and completeness. Data loading, quoted posts and the RPC layer are not covered. | [`Visibility/Why.lean`](XFormalize/Visibility/Why.lean) |
+| (Not stated by X.) | `failOpenReported`: when a post is shown, the reported fail-open defaults are exactly the data sources whose failure some rule fell back on. An internal-consistency guarantee: nothing the engine falls back on goes unreported. | [`Visibility/FailOpen.lean`](XFormalize/Visibility/FailOpen.lean) |
+| "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | `candidate_isolation`: any stack of layers whose masks allow at most "history, plus yourself" isolates each candidate. This is a general lemma: X's mask builder (`make_attention_mask`) is not yet transcribed. `candidateSet_breaks_isolation`: the transcribed mask of the `candidate_set_attention` option (off by default) lets one candidate's score depend on another's. | [`Isolation/`](XFormalize/Isolation/) |
 
-The isolation result covers the mask logic, not yet the production GPU kernels.
-See "What is assumed".
-
-**The engine the "only drops" theorem is about is checked against the Rust
-itself.** `PostPolicy::fold_post` as serving runs it (user rules, then post
-rules, then `finish`), with the rule fold, `Decision::step` and
-`relied_on_by` under it, is extracted from Rust to Lean by
+**The "only drops" theorem holds of the Rust engine, not just a model of it.**
+A hand-reduced copy of the engine's core (`PostPolicy::fold_post` with the rule
+fold, `Decision::step`, `finish` and `relied_on_by` under it; every change from
+upstream marked `REWRITE`) is extracted to Lean by
 [Aeneas](https://github.com/AeneasVerif/aeneas).
 `fold_post_fast_evaluates` ([`Post.lean`](aeneas/lean/VfEngine/Post.lean))
-proves the extracted code never fails and computes exactly the model's
-`evaluateFast`. The severity sort and condition evaluation are not extracted.
-See "The Aeneas check" below.
+proves the extracted code never fails, given fewer than `usize::MAX` rules, and
+computes exactly the model's `evaluateFast`. `extracted_stricter`
+([`Claim.lean`](aeneas/lean/VfEngine/Claim.lean)) composes the two. The
+severity sort and condition evaluation are not extracted. See "The Aeneas
+check" below.
 
 ## Things the proofs surfaced
 
-- **A failed visibility check lets the post through.** Per the published code,
-  when the RPC to visibility-filtering fails or times out, every post in that
-  batch gets an error (`visibility-filtering-client/vf_client.rs:486-492`).
-  The hydrator turns it into a hydration error
+- **A failed visibility check lets the post through.** When the RPC to
+  visibility-filtering fails or times out, every post in that batch gets an
+  error (`visibility-filtering-client/vf_client.rs:486-492`). The hydrator
+  turns it into a hydration error
   (`home-mixer/candidate_hydrators/vf_candidate_hydrator.rs:119-120`), the
   pipeline drops hydration errors silently (`candidate-pipeline/hydrator.rs:60-65`),
   and `VFFilter` removes a post only when it *has* a drop action
-  (`home-mixer/filters/vf_filter.rs:16`). Blocks, mutes and other earlier
-  filters still apply; NSFW, spam, legal-takedown and out-of-network rules do
-  not. The For You and Following feeds behave identically
-  (`hydrateFollowing_eq_hydrate`). The fail-closed path exists, used only for
-  partial answers (`chunk_results`, whose tests are named `…_fails_closed`).
-  Caveat: retries live in the unpublished `xai_x_rpc` library, and production
-  may have safeguards outside this repository. The claim is about the published
-  code.
+  (`home-mixer/filters/vf_filter.rs:16`). The For You and Following feeds
+  behave identically (`hydrateFollowing_eq_hydrate`).
 
-- **The engine fails open, and reports it.** A partial evaluation (a
-  must-have data source failed) yields its verdict exactly as a complete one
-  does (`Evaluation::verdict`, `visibility-filtering/models/verdict.rs:385-398`).
-  What the code guarantees is reporting, which `failOpenReported` proves.
+  What still applies: blocks, mutes and the home-mixer filters that don't
+  depend on visibility-filtering, including the soft-NSFW and out-of-network
+  filters (`phoenix_candidate_pipeline.rs:475-480`). What is skipped:
+  visibility-filtering's `TIMELINE_HOME` / `TIMELINE_HOME_RECOMMENDATIONS`
+  verdict, with its spam, NSFW, legal-takedown and out-of-network drop rules.
+
+  The fail-closed path exists, used only for partial answers (`chunk_results`,
+  whose tests are named `…_fails_closed`), and the server itself turns its own
+  failed lookups into drops (`Verdict::lookup_failed`, `models/verdict.rs:351`).
+  Only the client's handling of a failed call fails open.
+
+  Caveats. Retries live in the unpublished `xai_x_rpc` library. The service
+  also defines a `TIMELINE_HOME_HYDRATION` level (`rules/levels.rs:387`),
+  reachable only over the thrift `evaluate_tweets` RPC, which the client
+  supports but home-mixer never calls. It carries takedown and author-state drops and may be a later
+  check outside this repository. The claim is about the published code.
+
+- **Errors on related posts are ignored too.** `should_drop_ancillary` drops a
+  candidate when its quoted, retweeted or ancestor post must be dropped, but
+  skips a related post whose lookup failed (`vf_candidate_hydrator.rs:148,
+  156, 162-164`).
+- **The engine's own fail-open is reported.** Over `filter_tweets`, the RPC
+  home-mixer uses, a partial evaluation (a must-have data source failed) yields
+  its verdict exactly as a complete one does (`Evaluation::verdict`,
+  `models/verdict.rs:385-398`; `treatment/rpc.rs:84-85`). The thrift
+  `evaluate_tweets` path returns no result for it instead (`rpc.rs:128`).
+  `failOpenReported` proves the fallbacks are reported.
 - **Rules don't run in the order `levels.rs` lists them.** `Policy::gated`
   stably re-sorts every rule list by severity (`rules/engine.rs:64`). The
   model includes the sort, and the recommendations theorem is proved through
   it. In the timeline levels it only moves the blur rules after the drops.
 - **The isolation guarantee is no longer unconditional in the code.** The
-  `candidate_set_attention` option lets candidates attend to each other. It is
-  off by default, and the production configuration is not published.
+  `candidate_set_attention` option, first published in the Dec 3, 2026
+  snapshot, lets candidates attend to each other. It is off by default, and the
+  production configuration is not published.
 
 ## How the code is modeled
 
@@ -68,7 +87,8 @@ commit. Two kinds of code are not transcribed:
 
 - **Data.** Rule conditions and rule tables are data in the Rust, so they are
   data in Lean. [`Tables.lean`](XFormalize/Visibility/Tables.lean) is generated
-  from `levels.rs` by [`scripts/gen_tables.py`](scripts/gen_tables.py).
+  from `levels.rs` by [`scripts/gen_tables.py`](scripts/gen_tables.py), and CI
+  checks that regenerating it changes nothing.
 - **What a theorem does not depend on stays abstract.** Theorems quantify over
   it. Leaf predicates (whether a post has a label, whether the viewer blocks
   the author, …), payloads such as drop reasons, and which data sources are
@@ -91,15 +111,25 @@ transcriptions rather than one definition with itself.
   stable).
 - **Pure context.** Leaf predicates and `action.complete` are functions of the
   request context. A rule shared by two levels sees the same data in both.
+- **Scope of the "only drops" theorem.** It compares the two levels' rule
+  engines on one request's data. In production the two levels are separate
+  RPCs with separate data loading, so a transient failure in one can still
+  make it laxer (see the fail-open finding). It covers the rule engine's
+  verdict, not retweet merging, not-found or failed lookups, or the conversion
+  of the verdict into the client's `Action`.
 - **Drops complete to withholdings.** `RespectsKinds`: a drop rule always
   yields a withholding, as `ActionSpec::complete` does (`rule_spec.rs:463`).
 - **Attention masks are exact** (isolation only). A masked key contributes
   nothing. In floating point, masked logits (`-1e30` or `-inf`) underflow to
   weight exactly 0. Over the reals the weight would only be tiny.
-- **Fresh candidates** (fail-open theorems only). A post's visibility fields
-  are empty when it reaches post-selection hydration: they default to `None`,
-  and only the two VF hydrators write them.
-- **Not modeled:** metrics, `debug_assert!`s, hydration itself, and the
+- **Candidates don't arrive pre-dropped** (fail-open theorems only). When a
+  post reaches post-selection hydration, its visibility fields hold nothing the
+  two filters would drop. They default to `None`, and only the two VF
+  hydrators write them, except for posts re-served from the post cache, whose
+  values come from a request that cached only posts that passed those filters
+  or never reached them (`Candidate.undropped` in `VfStage.lean` cites the
+  code).
+- **Not modeled:** metrics, `debug_assert!`s, data loading itself, and the
   production attention kernels (`phoenix/xrex/cutedsl/`).
 
 ## The Aeneas check
@@ -130,12 +160,12 @@ Rust-to-Rust, so they can be checked against upstream by eye:
 Payload types (drop reasons, notices, …) become `u32` stand-ins that keep
 their variants, so `Withholding::kind` and `Notice::kind` are copied as is.
 Rule names become an opaque `Name`, and `MUST_HAVE` an arbitrary mask (the
-model leaves `has_must_have` abstract). The model treats them as abstract, and the engine only moves
-them. Each rule's truth and `action.complete(context)` are inputs to the fold
-rather than computed inside it; upstream computes them lazily, which gives the
-same result because both are pure (see "Pure context" above). Experiments are a
-list of the ones that apply plus an exposure log, standing in for
-`ExperimentSet`.
+model leaves `has_must_have` abstract). The model treats them as abstract, and
+the engine only moves them. Each rule's truth and `action.complete(context)`
+are inputs to the fold rather than computed inside it; upstream computes them
+lazily, which gives the same result because both are pure (see "Pure context"
+above). Experiments are a list of the ones that apply plus an exposure log,
+standing in for `ExperimentSet`.
 
 The refinement theorems assume the engagement reasons and the exposure log stay
 shorter than `usize::MAX`, because `Vec::push` fails past that in Rust too.
@@ -144,7 +174,8 @@ exposures recorded before the call.
 
 ```sh
 scripts/extract.sh                  # Rust -> LLBC (Charon) -> Lean (Aeneas)
-cd aeneas/lean && lake build        # checks the refinements; pulls Mathlib (~7 GB)
+cd aeneas/lean && lake exe cache get && lake build   # checks the refinements
+scripts/check-axioms.sh aeneas
 ```
 
 `aeneas/lean` is a separate Lake project, so the main build stays free of
@@ -157,13 +188,14 @@ Needs [elan](https://github.com/leanprover/elan). No Mathlib.
 
 ```sh
 lake build                      # checks every proof
+scripts/check-axioms.sh         # every headline theorem uses only standard axioms
 scripts/fetch-upstream.sh       # clone x-algorithm at the pin into vendor/
 python3 scripts/gen_tables.py   # regenerate Tables.lean; `git diff` should be empty
 ```
 
-To see what a theorem rests on, run `#print axioms <name>` after
-`import XFormalize`. Every theorem here uses only Lean's standard axioms
-(`propext`, `Classical.choice`, `Quot.sound`). There is no `sorry`.
+CI runs all of this, and the Aeneas build, on every push. Every theorem uses
+only Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`), and
+there is no `sorry`; `scripts/check-axioms.sh` fails otherwise.
 
 ## Layout
 
@@ -189,15 +221,18 @@ aeneas/lean/VfEngine/
   Refines.lean          step_refines: generated step = hand-written step
   Fold.lean             fold_fast_refines: generated serving fold = foldFast
   Post.lean             fold_post_fast_evaluates: generated fold_post = evaluateFast
-scripts/                upstream fetch, table generator, extraction, rule-action lister
+  Claim.lean            extracted_stricter: the "only drops" claim, of the extraction
+scripts/                upstream fetch, table generator, extraction, axiom check,
+                        rule-action lister
 ```
 
 ## Next
 
 - Extend the Aeneas check to condition evaluation and the tracing fold, which
   `why_agrees` rests on.
-- Transcribe the production attention kernels' mask logic, to make the
-  isolation result unconditional.
+- Check mechanically that the bodies not marked `REWRITE` match upstream.
+- Transcribe X's attention-mask builder and the production kernels' mask
+  logic, to connect the isolation lemma to X's model.
 
 Upstream moves almost daily. Results hold at the pinned commit. Moving the pin
 means re-checking every cited range and regenerating the tables.

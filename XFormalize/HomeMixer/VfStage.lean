@@ -24,7 +24,7 @@ error when they are exhausted or the deadline passes (`vf_rpc.rs:433-442`).
 
 namespace XFormalize.HomeMixer
 
-/-- `vf::Action` (`home-mixer/filters/vf_filter.rs:22-27`). -/
+/-- `Action` (`visibility-filtering-client/models.rs:57-67`), without the drop reason. -/
 inductive Action where
   | allow
   | interstitial
@@ -53,11 +53,17 @@ structure Candidate (α : Type) where
   dropAncillaryPosts : Option Bool
   rest : α
 
-/-- A candidate as it reaches post-selection hydration. `PostCandidate`'s
-visibility fields start as `None`, and only the two VF hydrators write them
-(`grep visibility_action home-mixer`). -/
-def Candidate.fresh {α} (c : Candidate α) : Prop :=
-  c.visibilityAction = none ∧ c.dropAncillaryPosts = none
+/-- A candidate's visibility fields hold nothing the two filters would drop
+when it reaches post-selection hydration. They default to `None`, and only the
+two VF hydrators write them, except that a post re-served from the post cache
+(`CachedPostsSource`, `cached_posts_query_hydrator.rs:91-92`) carries the
+values of the request that cached it. That request cached only candidates that
+passed the post-selection filters or never reached them
+(`candidate_pipeline.rs:151-184`, `redis_post_candidate_cache_side_effect.rs:43-66`),
+so those values never drop either. -/
+def Candidate.undropped {α} (c : Candidate α) : Prop :=
+  (∀ a, c.visibilityAction = some a → shouldDropAction a = false) ∧
+    c.dropAncillaryPosts ≠ some true
 
 /-- The `HashMap<u64, Result<TweetVisibility>>` the client returns, as a lookup. -/
 abbrev Results := Nat → Option (Except String Visibility)
@@ -73,8 +79,11 @@ def chunkResults (answered : Nat → Option Visibility) (id : Nat) : Visibility 
 /-- `XaiVfClient::get_result` (`vf_client.rs:438-498`). The requested ids are
 split into chunks, one RPC each. A chunk's RPC either answers or fails; on
 failure every id in the chunk gets an error (`or_insert_with`, lines 486-492).
-Ids are deduplicated before chunking, so a post is in at most one chunk; the
-model looks it up in the first chunk containing it. -/
+The model looks a post up in the first chunk containing it. Within one call ids
+are deduplicated, so there is only one; the hydrator's two calls are merged
+separately, with the in-network answer winning (`vf_candidate_hydrator.rs:108-110`).
+The theorems below take the merged result as given, so this does not matter to
+them. -/
 def getResult (chunks : List (List Nat))
     (rpc : List Nat → Except String (Nat → Option Visibility)) : Results := fun id =>
   match chunks.find? (fun ch => decide (id ∈ ch)) with
@@ -86,7 +95,7 @@ def getResult (chunks : List (List Nat))
 
 /-! ## The hydrators -/
 
-/-- `visibility_fields` (`vf_candidate_hydrator.rs:170-181`). -/
+/-- `visibility_fields` (`vf_candidate_hydrator.rs:172-182`). -/
 def visibilityFields : Option (Except String Visibility) → Option Action
   | some (.ok v) => some v.action
   | _ => none
@@ -130,10 +139,9 @@ candidates. -/
 def ancillaryVfFilter {α} (cs : List (Candidate α)) : List (Candidate α) :=
   cs.filter fun c => !(c.dropAncillaryPosts.getD false)
 
-/-- The visibility stage of both feeds: hydrate, then the two VF filters, which
-run first among the post-selection filters
+/-- The visibility stage of both feeds: hydrate, then the two VF filters
 (`phoenix_candidate_pipeline.rs:565-567`, `reverse_chron_posts_pipeline.rs:176-177`).
-The remaining filters read no visibility field. -/
+No other filter reads a visibility field. -/
 def vfStage {α} (r : Results) (ancillary : Candidate α → Bool) (cs : List (Candidate α)) :
     List (Candidate α) :=
   ancillaryVfFilter (vfFilter (cs.map (hydrate r ancillary)))
@@ -142,16 +150,29 @@ def vfStage {α} (r : Results) (ancillary : Candidate α → Bool) (cs : List (C
 
 variable {α : Type}
 
+theorem Candidate.undropped.keptByVf {c : Candidate α} (h : c.undropped) :
+    (!(c.visibilityAction.any shouldDropAction)) = true := by
+  rcases hv : c.visibilityAction with _ | a
+  · rfl
+  · simp [h.1 a hv]
+
+theorem Candidate.undropped.keptByAncillary {c : Candidate α} (h : c.undropped) :
+    (!(c.dropAncillaryPosts.getD false)) = true := by
+  rcases hd : c.dropAncillaryPosts with _ | _ | _
+  · rfl
+  · rfl
+  · exact absurd hd h.2
+
 /-- **A post whose visibility lookup failed is never removed by the visibility
 filters.** It reaches the rest of the pipeline exactly as it was. -/
 theorem failed_lookup_survives (r : Results) (ancillary : Candidate α → Bool)
-    (cs : List (Candidate α)) (c : Candidate α) (hc : c ∈ cs) (hf : c.fresh)
+    (cs : List (Candidate α)) (c : Candidate α) (hc : c ∈ cs) (hf : c.undropped)
     (e : String) (he : r c.tweetId = some (.error e)) :
     c ∈ vfStage r ancillary cs := by
   have hh : hydrate r ancillary c = c := by simp [hydrate, he]
   have hm : c ∈ cs.map (hydrate r ancillary) := List.mem_map.mpr ⟨c, hc, hh⟩
   simp only [vfStage, ancillaryVfFilter, vfFilter, List.mem_filter]
-  exact ⟨⟨hm, by simp [hf.1]⟩, by simp [hf.2]⟩
+  exact ⟨⟨hm, hf.keptByVf⟩, hf.keptByAncillary⟩
 
 /-- A post is looked up with an error whenever every chunk it was requested in
 failed. -/
@@ -177,7 +198,7 @@ every RPC failed, so every candidate passes both filters unchanged. -/
 theorem outage_keeps_everything (chunks : List (List Nat))
     (rpc : List Nat → Except String (Nat → Option Visibility))
     (ancillary : Candidate α → Bool) (cs : List (Candidate α))
-    (hfresh : ∀ c ∈ cs, c.fresh)
+    (hundropped : ∀ c ∈ cs, c.undropped)
     (hreq : ∀ c ∈ cs, ∃ ch ∈ chunks, c.tweetId ∈ ch)
     (hdown : ∀ ch ∈ chunks, ∃ e, rpc ch = .error e) :
     vfStage (getResult chunks rpc) ancillary cs = cs := by
@@ -187,9 +208,9 @@ theorem outage_keeps_everything (chunks : List (List Nat))
       (fun ch hch _ => hdown ch hch)
     simp [hydrate, he]
   have h1 : vfFilter cs = cs :=
-    List.filter_eq_self.mpr fun c hc => by simp [(hfresh c hc).1]
+    List.filter_eq_self.mpr fun c hc => (hundropped c hc).keptByVf
   have h2 : ancillaryVfFilter cs = cs :=
-    List.filter_eq_self.mpr fun c hc => by simp [(hfresh c hc).2]
+    List.filter_eq_self.mpr fun c hc => (hundropped c hc).keptByAncillary
   rw [vfStage, List.map_congr_left hh, List.map_id', h1, h2]
 
 /-- **By contrast, an answer that leaves a post out removes it.** When the RPC

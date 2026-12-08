@@ -2,9 +2,9 @@
 //! down to what Aeneas extracts. Sources:
 //!   visibility-filtering/rules/action_kind.rs  (ActionKind, Filled, Effect, Bucket, Defaults)
 //!   visibility-filtering/rules/engine.rs:120-232  (Folded, fold_from, finish)
-//!   visibility-filtering/rules/engine.rs:378-404  (PostPolicy::fold_post)
+//!   visibility-filtering/rules/engine.rs:371-399  (PostPolicy::fold_post)
 //!   visibility-filtering/hydration/hydrator.rs:774-780  (must_have, has_must_have)
-//!   visibility-filtering/rules/engine.rs:232-320  (Decision, step, finish)
+//!   visibility-filtering/rules/engine.rs:234-321  (Decision, step, finish)
 //!   visibility-filtering/rules/rule_spec/observed.rs:46-70  (Observer, NoTrace)
 //!   visibility-filtering/rules/rule_spec.rs:514-524  (Truth, resolves_true)
 //!   visibility-filtering/models/verdict.rs:40-47,140-158,198-222,364-373
@@ -653,7 +653,7 @@ pub fn finish<O: Observer>(
     }
 }
 
-/// `PostPolicy::fold_post` (engine.rs:378-404). The rule lists are the user
+/// `PostPolicy::fold_post` (engine.rs:371-399). The rule lists are the user
 /// and post policies' `rules`, already in `gated` order; `failed` is
 /// `post_ctx.failed()`. REWRITE: the contexts are dropped, since each rule's
 /// truth is precomputed.
