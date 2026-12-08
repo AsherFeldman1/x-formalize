@@ -20,7 +20,7 @@ Proof of `RecommendationsStricter`, in two parts.
 
 namespace XFormalize.Visibility
 
-variable {P : Payloads} {Leaf : Type}
+variable {P : Payloads} {Leaf : Type} {E : Row P Leaf → Prop}
 
 /-! ## Part 1: simulation -/
 
@@ -37,14 +37,16 @@ theorem SameSlots.trans {a b c : Decision P} (h₁ : SameSlots a b) (h₂ : Same
 theorem SameSlots.filled {a b : Decision P} (h : SameSlots a b) : a.filled = b.filled := by
   simp [Decision.filled, h.1, h.2.1, h.2.2]
 
-/-- `t` is a withholding decided by some drop rule in `S`. -/
-def WithheldByDrop (S : List (Row P Leaf)) (t : Option (Verdict P)) : Prop :=
-  ∃ r ∈ S, r.kind = .drop ∧ ∃ w, t = some (.withheld ⟨w, r.id, r.name⟩)
+/-- `t` is a withholding decided by some drop rule in `S` satisfying `E`. -/
+def WithheldByDrop (E : Row P Leaf → Prop) (S : List (Row P Leaf)) (t : Option (Verdict P)) :
+    Prop :=
+  ∃ r ∈ S, E r ∧ r.kind = .drop ∧ ∃ w, t = some (.withheld ⟨w, r.id, r.name⟩)
 
 /-- The recommendations fold state `sr` tracks the follow-feed state `sh`, or
-a drop in `S` has already withheld the post. -/
-def Sim (S : List (Row P Leaf)) (sh sr : Folded P) : Prop :=
-  (sh.terminal = sr.terminal ∧ SameSlots sh.decision sr.decision) ∨ WithheldByDrop S sr.terminal
+a drop in `S` satisfying `E` has already withheld the post. -/
+def Sim (E : Row P Leaf → Prop) (S : List (Row P Leaf)) (sh sr : Folded P) : Prop :=
+  (sh.terminal = sr.terminal ∧ SameSlots sh.decision sr.decision) ∨
+    WithheldByDrop E S sr.terminal
 
 /-- `step` reads only the slots, never the accumulated defaults, to decide
 its outcome. -/
@@ -107,15 +109,15 @@ theorem advance_drop (applies : Nat → Bool) (r : Row P Leaf) (truth : Truth) (
       simp [Decision.step, hr, hkind, hw, ActionKind.keptBy, hnone, SameSlots, ha]
 
 theorem foldFast_sim (applies : Nat → Bool) (S : List (Row P Leaf)) {home rec : List (Row P Leaf)}
-    (hd : DropExtension home rec) :
-    (∀ r ∈ rec, r ∈ S) → ∀ {sh sr : Folded P}, Sim S sh sr →
-      Sim S (foldFast applies home sh) (foldFast applies rec sr) := by
+    (hd : DropExtension E home rec) :
+    (∀ r ∈ rec, r ∈ S) → ∀ {sh sr : Folded P}, Sim E S sh sr →
+      Sim E S (foldFast applies home sh) (foldFast applies rec sr) := by
   induction hd with
   | nil => intro _ _ _ h; exact h
   | keep r _ ih =>
     intro hS sh sr hsim
     have hS' : ∀ x ∈ _, x ∈ S := fun x hx => hS x (List.mem_cons_of_mem r hx)
-    rcases hsim with ⟨ht, hs⟩ | ⟨x, hx, hk, w, hv⟩
+    rcases hsim with ⟨ht, hs⟩ | ⟨x, hx, hE, hk, w, hv⟩
     · cases htr : sr.terminal with
       | some v =>
         rw [foldFast_terminal _ _ _ (by simp [ht, htr]),
@@ -134,8 +136,8 @@ theorem foldFast_sim (applies : Nat → Bool) (S : List (Row P Leaf)) {home rec 
               r.complete else none) ht hs
           exact ih hS' (Or.inl ⟨h₁, h₂⟩)
     · rw [foldFast_terminal applies (r :: _) sr (by simp [hv])]
-      exact Or.inr ⟨x, hx, hk, w, hv⟩
-  | extra r hkind hcomp _ ih =>
+      exact Or.inr ⟨x, hx, hE, hk, w, hv⟩
+  | extra r hkind hcomp hE _ ih =>
     intro hS sh sr hsim
     have hS' : ∀ x ∈ _, x ∈ S := fun x hx => hS x (List.mem_cons_of_mem r hx)
     obtain ⟨w, hw⟩ := hcomp
@@ -148,7 +150,7 @@ theorem foldFast_sim (applies : Nat → Bool) (S : List (Row P Leaf)) {home rec 
       · exact Or.inr hwd
     | none =>
       have hsim' : sh.terminal = sr.terminal ∧ SameSlots sh.decision sr.decision := by
-        rcases hsim with h | ⟨_, -, -, _, hv⟩
+        rcases hsim with h | ⟨_, -, -, -, _, hv⟩
         · exact h
         · simp [htr] at hv
       simp only [foldFast, htr, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
@@ -158,20 +160,20 @@ theorem foldFast_sim (applies : Nat → Bool) (S : List (Row P Leaf)) {home rec 
       · simp only [hf, ↓reduceIte]
         rcases advance_drop applies r r.truthFast sr hkind hw htr with ⟨h₁, h₂⟩ | h
         · exact ih hS' (Or.inl ⟨hsim'.1.trans h₁.symm, hsim'.2.trans h₂⟩)
-        · exact ih hS' (Or.inr ⟨r, hS r (by simp), hkind, w, h⟩)
+        · exact ih hS' (Or.inr ⟨r, hS r (by simp), hE, hkind, w, h⟩)
 
-theorem Sim.verdict {S : List (Row P Leaf)} {sh sr : Folded P} (h : Sim S sh sr)
+theorem Sim.verdict {S : List (Row P Leaf)} {sh sr : Folded P} (h : Sim E S sh sr)
     (hasMustHave : Hydrators → Bool) (fh fr : Hydrators) :
     (finish hasMustHave fr sr).verdict = (finish hasMustHave fh sh).verdict ∨
-      ∃ r ∈ S, r.kind = .drop ∧
+      ∃ r ∈ S, E r ∧ r.kind = .drop ∧
         ∃ w, (finish hasMustHave fr sr).verdict = .withheld ⟨w, r.id, r.name⟩ := by
   simp only [finish_verdict]
-  rcases h with ⟨ht, hs⟩ | ⟨r, hr, hk, w, hv⟩
+  rcases h with ⟨ht, hs⟩ | ⟨r, hr, hE, hk, w, hv⟩
   · left
     rw [← ht]
     simp [Decision.finish, hs.1, hs.2.1, hs.2.2]
   · right
-    exact ⟨r, hr, hk, w, by simp [hv]⟩
+    exact ⟨r, hr, hE, hk, w, by simp [hv]⟩
 
 theorem evaluateFast_eq (applies : Nat → Bool) (hasMustHave : Hydrators → Bool)
     (failed : Hydrators) (user post : List (Row P Leaf)) :
@@ -184,7 +186,7 @@ theorem evaluateFast_eq (applies : Nat → Bool) (hasMustHave : Hydrators → Bo
 
 /-! ## Part 2: the severity sort preserves the extension -/
 
-theorem DropExtension.subset {home rec : List (Row P Leaf)} (h : DropExtension home rec) :
+theorem DropExtension.subset {home rec : List (Row P Leaf)} (h : DropExtension E home rec) :
     ∀ x ∈ home, x ∈ rec := by
   induction h with
   | nil => intro _ hx; exact hx
@@ -193,33 +195,33 @@ theorem DropExtension.subset {home rec : List (Row P Leaf)} (h : DropExtension h
     rcases List.mem_cons.1 hx with rfl | hx
     · exact List.mem_cons_self
     · exact List.mem_cons_of_mem r (ih x hx)
-  | extra r _ _ _ ih => intro x hx; exact List.mem_cons_of_mem r (ih x hx)
+  | extra r _ _ _ _ ih => intro x hx; exact List.mem_cons_of_mem r (ih x hx)
 
-theorem DropExtension.append {a b c d : List (Row P Leaf)} (h₁ : DropExtension a b)
-    (h₂ : DropExtension c d) : DropExtension (a ++ c) (b ++ d) := by
+theorem DropExtension.append {a b c d : List (Row P Leaf)} (h₁ : DropExtension E a b)
+    (h₂ : DropExtension E c d) : DropExtension E (a ++ c) (b ++ d) := by
   induction h₁ with
   | nil => simpa using h₂
   | keep r _ ih => exact .keep r ih
-  | extra r hk hc _ ih => exact .extra r hk hc ih
+  | extra r hk hc he _ ih => exact .extra r hk hc he ih
 
 /-- An extra drop may be inserted anywhere. -/
 theorem DropExtension.insert_extra (r : Row P Leaf) (hk : r.kind = .drop)
-    (hc : ∃ w, r.complete = some (.withholding w)) :
+    (hc : ∃ w, r.complete = some (.withholding w)) (he : E r) :
     ∀ (l₁ l₂ : List (Row P Leaf)) {home : List (Row P Leaf)},
-      DropExtension home (l₁ ++ l₂) → DropExtension home (l₁ ++ r :: l₂)
-  | [], _, _, h => .extra r hk hc h
+      DropExtension E home (l₁ ++ l₂) → DropExtension E home (l₁ ++ r :: l₂)
+  | [], _, _, h => .extra r hk hc he h
   | x :: l₁, l₂, _, h => by
     cases h with
-    | keep _ h' => exact .keep x (insert_extra r hk hc l₁ l₂ h')
-    | extra _ hk' hc' h' => exact .extra x hk' hc' (insert_extra r hk hc l₁ l₂ h')
+    | keep _ h' => exact .keep x (insert_extra r hk hc he l₁ l₂ h')
+    | extra _ hk' hc' he' h' => exact .extra x hk' hc' he' (insert_extra r hk hc he l₁ l₂ h')
 
 /-- Split an extension at a threshold. If `p` holds exactly on the prefixes
 `A₁` and `B₁`, the prefixes and the suffixes are extensions separately. -/
 theorem DropExtension.split (p : Row P Leaf → Prop) {A B : List (Row P Leaf)}
-    (hd : DropExtension A B) :
+    (hd : DropExtension E A B) :
     ∀ {A₁ A₂ B₁ B₂ : List (Row P Leaf)}, A = A₁ ++ A₂ → B = B₁ ++ B₂ →
       (∀ x ∈ A₁, p x) → (∀ x ∈ A₂, ¬ p x) → (∀ x ∈ B₁, p x) → (∀ x ∈ B₂, ¬ p x) →
-      DropExtension A₁ B₁ ∧ DropExtension A₂ B₂ := by
+      DropExtension E A₁ B₁ ∧ DropExtension E A₂ B₂ := by
   induction hd with
   | nil =>
     intro A₁ A₂ B₁ B₂ hA hB _ _ _ _
@@ -255,7 +257,7 @@ theorem DropExtension.split (p : Row P Leaf → Prop) {A B : List (Row P Leaf)}
         obtain ⟨h₁, h₂⟩ := ih hA' hB' (fun a ha => pA₁ a (List.mem_cons_of_mem _ ha)) pA₂
           (fun a ha => pB₁ a (List.mem_cons_of_mem _ ha)) pB₂
         exact ⟨.keep x h₁, h₂⟩
-  | @extra x A' B' hk hc hd ih =>
+  | @extra x A' B' hk hc he hd ih =>
     intro A₁ A₂ B₁ B₂ hA hB pA₁ pA₂ pB₁ pB₂
     cases B₁ with
     | nil =>
@@ -265,7 +267,7 @@ theorem DropExtension.split (p : Row P Leaf → Prop) {A B : List (Row P Leaf)}
       | nil =>
         simp only [List.nil_append] at hA
         subst hA
-        exact ⟨.nil, .extra x hk hc hd⟩
+        exact ⟨.nil, .extra x hk hc he hd⟩
       | cons y A₁' =>
         have hy : y ∈ A' := by rw [hA]; exact List.mem_cons_self
         exact absurd (pA₁ y List.mem_cons_self)
@@ -274,7 +276,7 @@ theorem DropExtension.split (p : Row P Leaf → Prop) {A B : List (Row P Leaf)}
       simp only [List.cons_append, List.cons.injEq] at hB
       obtain ⟨rfl, hB'⟩ := hB
       obtain ⟨h₁, h₂⟩ := ih hA hB' pA₁ pA₂ (fun a ha => pB₁ a (List.mem_cons_of_mem _ ha)) pB₂
-      exact ⟨.extra x hk hc h₁, h₂⟩
+      exact ⟨.extra x hk hc he h₁, h₂⟩
 
 /-- The comparator `gated` sorts by. -/
 def sevLe (a b : Row P Leaf) : Bool := decide (b.kind.severity ≤ a.kind.severity)
@@ -306,15 +308,15 @@ theorem gated_cons (r : Row P Leaf) (l : List (Row P Leaf)) :
     simp only [sevLe, decide_eq_true_eq] at this
     omega
 
-theorem DropExtension.gated {home rec : List (Row P Leaf)} (h : DropExtension home rec) :
-    DropExtension (gated home) (gated rec) := by
+theorem DropExtension.gated {home rec : List (Row P Leaf)} (h : DropExtension E home rec) :
+    DropExtension E (gated home) (gated rec) := by
   induction h with
   | nil => simp only [gated_def, List.mergeSort_nil]; exact .nil
-  | @extra r _ rec' hk hc _ ih =>
+  | @extra r _ rec' hk hc he _ ih =>
     obtain ⟨l₁, l₂, e₁, e₂, -, -⟩ := gated_cons r rec'
     rw [e₂] at ih
     rw [e₁]
-    exact DropExtension.insert_extra r hk hc l₁ l₂ ih
+    exact DropExtension.insert_extra r hk hc he l₁ l₂ ih
   | @keep r home' rec' _ ih =>
     obtain ⟨h₁, h₂, eh₁, eh₂, ph₁, ph₂⟩ := gated_cons r home'
     obtain ⟨l₁, l₂, el₁, el₂, pl₁, pl₂⟩ := gated_cons r rec'
@@ -328,9 +330,9 @@ theorem DropExtension.gated {home rec : List (Row P Leaf)} (h : DropExtension ho
 
 /-- **Recommendations are only ever stricter.** For posts from accounts you
 don't follow, the verdict is the one you would get in your follow feed, or
-the post is withheld by a drop rule. -/
+the post is withheld by one of the inserted drop rules. -/
 theorem recommendationsStricter : RecommendationsStricter (P := P) (Leaf := Leaf) := by
-  intro applies hasMustHave failedH failedR userH postH userR postR hu hp
+  intro E applies hasMustHave failedH failedR userH postH userR postR hu hp
   have hSu : ∀ r ∈ gated userR, r ∈ userR ++ postR := by
     intro r hr
     simp only [gated_def, List.mem_mergeSort] at hr

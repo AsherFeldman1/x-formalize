@@ -9,7 +9,7 @@ import XFormalize.Visibility.Levels
 `evaluateFast`. Together: run the extracted `fold_post` for the follow feed's
 level and for the recommendations level, with the same rules seeing the same
 request, and the recommendations verdict either equals the follow-feed verdict
-or withholds the post by a drop rule.
+or withholds the post by a drop rule that the follow feed's level does not have.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -37,9 +37,11 @@ theorem extracted_stricter (instU instP : RuleSpec → Row P Unit)
     vf_engine.fold_post_fast recU recP es failedR ⦃ rec =>
       let vh := (absEvaluation home.1).verdict
       let vr := (absEvaluation rec.1).verdict
-      vr = vh ∨ ∃ r ∈ timelineHomeRecommendationsUser.map instU ++
-          timelineHomeRecommendationsPost.map instP,
-        r.kind = .drop ∧ ∃ w, vr = .withheld ⟨w, r.id, r.name⟩ ⦄ ⦄ := by
+      vr = vh ∨
+        (∃ s ∈ timelineHomeRecommendationsUser, s ∉ timelineHomeAll ∧ s.kind = .drop ∧
+          ∃ w, vr = .withheld ⟨w, (instU s).id, (instU s).name⟩) ∨
+        (∃ s ∈ timelineHomeRecommendationsPost, s ∉ timelineHomeAll ∧ s.kind = .drop ∧
+          ∃ w, vr = .withheld ⟨w, (instP s).id, (instP s).name⟩) ⦄ ⦄ := by
   apply WP.spec_mono (fold_post_fast_evaluates homeU homeP es failedH _ _ hhu hhp hempty hlenH)
   intro home hhome
   apply WP.spec_mono (fold_post_fast_evaluates recU recP es failedR _ _ hru hrp hempty hlenR)

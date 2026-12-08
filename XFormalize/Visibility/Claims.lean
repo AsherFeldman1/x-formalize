@@ -23,16 +23,18 @@ def Evaluation.verdict : Evaluation P → Verdict P
 def Evaluation.failOpenDefaults : Evaluation P → Hydrators
   | .complete _ f | .incomplete _ f => f
 
-/-- `rec` is `home` with extra rules inserted anywhere, each a drop. Drops
-always complete to a withholding (`rule_spec.rs:463`). Shared rows are the
-same `Row` values, so a home rule sees the same data in both levels. -/
-inductive DropExtension : List (Row P Leaf) → List (Row P Leaf) → Prop
-  | nil : DropExtension [] []
+/-- `rec` is `home` with extra rules inserted anywhere, each a drop satisfying
+`E`. Drops always complete to a withholding (`rule_spec.rs:463`). Shared rows
+are the same `Row` values, so a home rule sees the same data in both levels.
+`E` records what is known about the inserted rules, such as that the home
+level has no such rule. -/
+inductive DropExtension (E : Row P Leaf → Prop) : List (Row P Leaf) → List (Row P Leaf) → Prop
+  | nil : DropExtension E [] []
   | keep (r : Row P Leaf) {home rec : List (Row P Leaf)} :
-      DropExtension home rec → DropExtension (r :: home) (r :: rec)
+      DropExtension E home rec → DropExtension E (r :: home) (r :: rec)
   | extra (r : Row P Leaf) {home rec : List (Row P Leaf)} :
-      r.kind = .drop → (∃ w, r.complete = some (.withholding w)) →
-      DropExtension home rec → DropExtension home (r :: rec)
+      r.kind = .drop → (∃ w, r.complete = some (.withholding w)) → E r →
+      DropExtension E home rec → DropExtension E home (r :: rec)
 
 /-- **Recommendations are only ever stricter.** README: the rules added for
 posts from accounts the viewer does not follow "can only drop … The same post
@@ -40,18 +42,19 @@ is allowed to a follower." In `rules/levels.rs`, `TIMELINE_HOME_RECOMMENDATIONS`
 extends `TIMELINE_HOME`'s user and post lists with drops.
 
 Claim: the recommendations verdict is the follow-feed verdict, or the post is
-withheld by a drop rule. This must hold after `gated` re-sorts both levels by
+withheld by one of the inserted drop rules. This must hold after `gated` re-sorts both levels by
 severity. Both levels are evaluated on the same data: a rule shared by the two
 lists has the same truth and contribution in each. The failed-hydrator sets may
 differ, but they decide only whether the evaluation is complete, never the
 verdict. -/
 def RecommendationsStricter : Prop :=
-  ∀ (applies : Nat → Bool) (hasMustHave : Hydrators → Bool) (failedH failedR : Hydrators)
-    (userH postH userR postR : List (Row P Leaf)),
-    DropExtension userH userR → DropExtension postH postR →
+  ∀ (E : Row P Leaf → Prop) (applies : Nat → Bool) (hasMustHave : Hydrators → Bool)
+    (failedH failedR : Hydrators) (userH postH userR postR : List (Row P Leaf)),
+    DropExtension E userH userR → DropExtension E postH postR →
     let vh := (evaluateFast applies hasMustHave failedH userH postH).verdict
     let vr := (evaluateFast applies hasMustHave failedR userR postR).verdict
-    vr = vh ∨ ∃ r ∈ userR ++ postR, r.kind = .drop ∧ ∃ w, vr = .withheld ⟨w, r.id, r.name⟩
+    vr = vh ∨
+      ∃ r ∈ userR ++ postR, E r ∧ r.kind = .drop ∧ ∃ w, vr = .withheld ⟨w, r.id, r.name⟩
 
 /-- Bitwise OR of every trace row's admitted defaults. -/
 def traceDefaults (rows : List TraceRow) : Hydrators :=
