@@ -55,9 +55,9 @@ def RecommendationsStricter : Prop :=
 def traceDefaults (rows : List TraceRow) : Hydrators :=
   rows.foldl (fun acc row => acc ||| row.defaultsAdmitted) 0
 
-/-- **Every fallback is reported.** The For You path treats a partial
-evaluation like a complete one (`server_deps.rs:520`), so the engine fails
-open when data is missing. What it promises is reporting: `fail_open_defaults`
+/-- **Every fallback is reported.** A partial evaluation yields its verdict
+exactly as a complete one does (`Evaluation::verdict`,
+`models/verdict.rs:385-398`), so the engine fails open when data is missing. What it promises is reporting: `fail_open_defaults`
 goes to metrics (`metrics/mod.rs:292`) and the "why" tool (`why.rs:325`).
 
 Claim: when a post is shown, the reported fail-open defaults are exactly the

@@ -21,10 +21,10 @@ See "What is assumed".
 
 ## Things the proofs surfaced
 
-- **The engine fails open, and reports it.** In the For You path a partial
-  evaluation (a must-have data source failed) is handled like a complete one
-  (`visibility-filtering/server_deps.rs:520`). What the code guarantees is
-  reporting, which `failOpenReported` proves.
+- **The engine fails open, and reports it.** A partial evaluation (a
+  must-have data source failed) yields its verdict exactly as a complete one
+  does (`Evaluation::verdict`, `visibility-filtering/models/verdict.rs:385-398`).
+  What the code guarantees is reporting, which `failOpenReported` proves.
 - **Rules don't run in the order `levels.rs` lists them.** `Policy::gated`
   stably re-sorts every rule list by severity (`rules/engine.rs:64`). The
   model includes the sort, and the recommendations theorem is proved through
