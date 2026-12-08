@@ -1,0 +1,6 @@
+name = "x-formalize"
+version = "0.1.0"
+defaultTargets = ["XFormalize"]
+
+[[lean_lib]]
+name = "XFormalize"
