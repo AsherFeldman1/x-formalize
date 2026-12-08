@@ -1,11 +1,16 @@
 import XFormalize.Visibility.Engine
 
 /-!
-# Claims still to prove
+# Claims
 
-Statements of the remaining visibility-filtering theorems. They are `Prop`s,
-not `sorry`d theorems, so the build stays honest. Each becomes
-`theorem … : Claim` once proved.
+The visibility-filtering claims, stated apart from their proofs so they can
+be read on their own.
+
+* `RecommendationsStricter`: proved as `recommendationsStricter`
+  (`Recommendations.lean`).
+* `FailOpenReported`: proved as `failOpenReported` (`FailOpen.lean`).
+
+`why_agrees` (`Why.lean`) is stated and proved in one place.
 -/
 
 namespace XFormalize.Visibility
