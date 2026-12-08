@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  model:
+    name: Model and theorems
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check every proof
+        run: lake build
+      - name: Check axioms
+        run: scripts/check-axioms.sh
+      - name: Check the rule tables match x-algorithm at the pin
+        run: |
+          scripts/fetch-upstream.sh
+          python3 scripts/gen_tables.py
+          git diff --exit-code XFormalize/Visibility/Tables.lean
+
+  aeneas:
+    name: Aeneas refinements
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib build cache
+        working-directory: aeneas/lean
+        run: lake exe cache get
+      - name: Check every refinement proof
+        working-directory: aeneas/lean
+        run: lake build
+      - name: Check axioms
+        run: scripts/check-axioms.sh aeneas

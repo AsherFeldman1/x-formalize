@@ -209,7 +209,9 @@ theorem step_engLen (d : Decision P) (id : Nat) (n : String) (k : ActionKind) (t
   unfold Decision.step
   rcases d with ⟨li, me, en, df⟩
   rcases en with _ | ⟨v, _, _⟩ <;> rcases c with _ | (_ | _ | _ | _ | _) <;>
-    simp only [] <;> split <;> split <;> simp [engLen, addReason]; split <;> simp
+    simp only [] <;> split <;> split <;> simp [engLen, addReason]
+  -- Left over: adding a reason to an existing engagement, which grows it by at most one.
+  split <;> simp
 
 theorem hcap_of_engLen (d : vf_engine.Decision) (h : engLen (absDecision d) ≤ Usize.max) :
     ∀ e, d.engagement = some e → e.value.rest.length < Usize.max := by
@@ -315,6 +317,7 @@ theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (o : v
     unfold vf_engine.fold_from_loop.body
     simp only [vf_engine.NoTrace.Insts.Vf_engineObserver.TOTAL, vf_engine.NoTrace.Insts.Vf_engineObserver.row]
     step*
+    -- `j < rules.len`: take rule `j`.
     · have hjl : j.val < rules.length := by scalar_tac
       rcases t with ⟨by_, rule, x⟩
       have hdrop : rules.val.drop j.val = (by_, rule, x) :: rules.val.drop (j.val + 1) := by
@@ -322,22 +325,26 @@ theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (o : v
       rw [hdrop] at hinv
       simp only [List.map_cons, foldFast] at hinv
       step*
+      -- A verdict was already reached: the loop breaks, as `foldFast` stops.
       · rename_i hts
         simp only [absState, Option.isSome_map, hts, ↓reduceIte] at hinv
         exact ⟨hinv, hon, by omega, by omega⟩
       all_goals
         have hnt : t'.isSome = false := by simpa using ‹¬t'.isSome = true›
         simp only [absState, Option.isSome_map, absRow_truthFast, hnt, Bool.false_eq_true, ↓reduceIte] at hinv
+      -- The rule is `False`: skipped by both.
       · rename_i hts
         have hff : absTruth rule.truth = .ff := by simpa [hts] using b1_post
         simp only [hff, ↓reduceIte] at hinv
         refine ⟨by scalar_tac, hon, by omega, by omega, ?_, by omega, by omega, by omega⟩
         simpa [absState, i2_post] using hinv
+      -- Otherwise: `advance`, matched against the model's `advance` by `advance_spec`.
       · have hA := ‹absState experiments1 decision1 terminal1 = _›
         have hOn := ‹experiments1.on = es'.on›
         have hEx := ‹experiments1.exposed.length ≤ es'.exposed.length + 1›
-        split at hinv
-        · exfalso; simp_all
+        have hnf : absTruth rule.truth ≠ .ff := by
+          intro hff; apply ‹¬_ = true›; simp [‹_ = decide (absTruth rule.truth = .ff)›, hff]
+        simp only [hnf, ↓reduceIte] at hinv
         cases ‹vf_engine.Effect × U64›
         step*
         refine ⟨by scalar_tac, hOn.trans hon, by omega, by omega, ?_, by omega, by omega, by omega⟩
@@ -352,6 +359,7 @@ theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (o : v
         rw [← f_post]
         clear t_post hdrop hinv hA
         split <;> split <;> simp_all
+    -- `j = rules.len`: the loop ends, as `foldFast` does on `[]`.
     · have : j.val = rules.length := by scalar_tac
       simp only [this, List.drop_length, List.map_nil, foldFast] at hinv
       exact ⟨hinv, hon, by omega, by omega⟩
@@ -387,11 +395,8 @@ theorem fold_fast_refines (rules : Slice Wired) (es : vf_engine.Experiments)
           foldFast (absApplies es.on.val) (rules.val.map absRow)
             (absState es start.decision start.terminal) ∧
         r.2.on = es.on ⦄ := by
-  unfold vf_engine.fold_fast vf_engine.fold_from
+  unfold vf_engine.fold_fast
   step*
-  rcases x with ⟨es', o, d', t'⟩
-  step*
-  simp_all
 
 /-- From a fresh decision and an empty exposure log, the serving fold never
 fails and computes exactly the model's `foldFast`. -/

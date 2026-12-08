@@ -1,0 +1,44 @@
+#!/bin/sh
+# Print the axioms each headline theorem depends on, and fail unless every one
+# uses only Lean's standard axioms (propext, Classical.choice, Quot.sound) or a
+# subset of them. A `sorry` shows up as the axiom `sorryAx`.
+#   scripts/check-axioms.sh          # the main project
+#   scripts/check-axioms.sh aeneas   # the Aeneas refinements (needs Mathlib)
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+if [ "${1:-}" = aeneas ]; then
+  dir="$root/aeneas/lean"
+  imports="import VfEngine"
+  names="VfEngine.step_refines VfEngine.fold_fast_refines_fresh VfEngine.finish_refines
+    VfEngine.fold_post_fast_evaluates VfEngine.extracted_stricter"
+else
+  dir="$root"
+  imports="import XFormalize"
+  names="XFormalize.Visibility.why_agrees XFormalize.Visibility.failOpenReported
+    XFormalize.Visibility.timelineHomeRecommendations_stricter
+    XFormalize.Visibility.recommendationsStricter XFormalize.Visibility.evalFast_eq_evalTotal
+    XFormalize.HomeMixer.failed_lookup_survives XFormalize.HomeMixer.outage_keeps_everything
+    XFormalize.HomeMixer.unanswered_post_removed XFormalize.Isolation.candidate_isolation
+    XFormalize.Isolation.candidateSet_breaks_isolation"
+fi
+file="$dir/.lake/CheckAxioms.lean"
+mkdir -p "$dir/.lake"
+{ echo "$imports"; for n in $names; do echo "#print axioms $n"; done; } > "$file"
+out=$(cd "$dir" && lake env lean "$file")
+echo "$out"
+expected=$(echo "$names" | wc -w | tr -d " ")
+ok=$(echo "$out" | awk '
+  /does not depend on any axioms/ { n++; next }
+  /depends on axioms: \[/ {
+    s = $0; sub(/.*\[/, "", s); sub(/\].*/, "", s)
+    k = split(s, a, ", "); good = 1
+    for (i = 1; i <= k; i++)
+      if (a[i] != "propext" && a[i] != "Classical.choice" && a[i] != "Quot.sound") good = 0
+    n += good
+  }
+  END { print n + 0 }')
+if [ "$ok" -ne "$expected" ]; then
+  echo "error: $ok of $expected theorems use only the standard axioms" >&2
+  exit 1
+fi
+echo "all $expected theorems use only the standard axioms"

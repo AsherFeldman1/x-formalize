@@ -62,6 +62,14 @@ theorem relied_loop0_spec (self : vf_engine.Defaults) (keep : vf_engine.Bucket)
       simp [keepPrefix, Defaults.keep]
   · exact ⟨hi, hr⟩
 
+/-- Aeneas emits `relied_on_by`'s loop once per `match` arm; the two copies are
+the same function. -/
+theorem relied_loop1_eq : vf_engine.Defaults.relied_on_by_loop1 = vf_engine.Defaults.relied_on_by_loop0 := by
+  funext
+  unfold vf_engine.Defaults.relied_on_by_loop1 vf_engine.Defaults.relied_on_by_loop0
+    vf_engine.Defaults.relied_on_by_loop1.body vf_engine.Defaults.relied_on_by_loop0.body
+  rfl
+
 @[step]
 theorem relied_loop1_spec (self : vf_engine.Defaults) (keep : vf_engine.Bucket)
     (retained : vf_engine.Defaults) (i : Usize) (hi : i.val ≤ 3)
@@ -69,22 +77,8 @@ theorem relied_loop1_spec (self : vf_engine.Defaults) (keep : vf_engine.Bucket)
     vf_engine.Defaults.relied_on_by_loop1 self keep retained
       (Array.make 3#usize [.Withholding, .Media, .Engagement]) i ⦃ r =>
       absDefaults r = (absDefaults self).keep (absBucket keep) ⦄ := by
-  unfold vf_engine.Defaults.relied_on_by_loop1
-  apply loop.spec_decr_nat (fun (p : vf_engine.Defaults × Usize) => 3 - p.2.val)
-    (fun p => p.2.val ≤ 3 ∧ absDefaults p.1 = keepPrefix (absDefaults self) (absBucket keep) p.2.val)
-  · rintro ⟨r, j⟩ ⟨hj, hinv⟩
-    simp only at hj hinv
-    unfold vf_engine.Defaults.relied_on_by_loop1.body
-    step*
-    · have hj3 : j.val = 0 ∨ j.val = 1 ∨ j.val = 2 := by scalar_tac
-      rcases hj3 with h | h | h <;> simp only [h, Array.make] at bucket_post <;>
-        subst bucket_post i1_post i2_post <;> cases keep <;>
-        simp [read_discriminant, vf_engine.Bucket.read_discriminant] <;> step* <;>
-        simp_all [keepPrefix, Defaults.admit, Defaults.get, absBucket, Bucket.rank]
-    · have : j.val = 3 := by scalar_tac
-      rw [hinv, this]
-      simp [keepPrefix, Defaults.keep]
-  · exact ⟨hi, hr⟩
+  rw [relied_loop1_eq]
+  exact relied_loop0_spec self keep retained i hi hr
 
 @[step]
 theorem defaults_default_spec :
@@ -104,17 +98,20 @@ theorem notice_kind_spec (n : vf_engine.Notice) :
     vf_engine.Notice.kind n ⦃ k => absKind k = P.nKind n ⦄ := by
   cases n <;> simp [vf_engine.Notice.kind, absKind]
 
-set_option linter.unusedTactic false in
 @[step]
 theorem relied_on_by_spec (d : vf_engine.Defaults) (v : vf_engine.Verdict) :
     vf_engine.Defaults.relied_on_by d v ⦃ d' =>
       absDefaults d' = (absDefaults d).reliedOnBy (absVerdict v) ⦄ := by
   unfold vf_engine.Defaults.relied_on_by
-  rcases v with ⟨w, _, _⟩ | ⟨n, _, _⟩ | ⟨_, _, _⟩ <;> step*
-  all_goals first
-    | (simp [retained_post, keepPrefix]; done)
-    | (rw [d'_post]; simp [Defaults.reliedOnBy, absVerdict, absDecided, keep_post, ak_post]; done)
-    | (simp [Defaults.reliedOnBy, absVerdict]; done)
+  rcases v with ⟨w, _, _⟩ | ⟨n, _, _⟩ | ⟨_, _, _⟩
+  -- `Withheld` and `Fosnr`: the loop starts from an empty `retained` and ends at
+  -- `keep` of the verdict's bucket.
+  iterate 2
+    step*
+    · simp [retained_post, keepPrefix]
+    · rw [d'_post]; simp [Defaults.reliedOnBy, absVerdict, absDecided, keep_post, ak_post]
+  -- `Shown`: returned unchanged.
+  · simp [Defaults.reliedOnBy, absVerdict]
 
 /-! ## `finish` -/
 
