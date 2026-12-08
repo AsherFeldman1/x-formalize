@@ -31,8 +31,9 @@ abbrev P : Payloads where
 
 /-! ## Abstraction maps -/
 
-/-- Rule names only flow through `step`, so any total map works. -/
-def absStr (s : Str) : String := String.ofList (s.val.map fun b => Char.ofNat b.val)
+/-- Rule names are an opaque stand-in for `&'static str` and only flow into
+verdicts, so any total map works. -/
+def absName (n : vf_engine.Name) : String := toString n.val
 
 def absKind : vf_engine.ActionKind → ActionKind
   | .Appealable => .appealable
@@ -71,7 +72,7 @@ def absFilled (f : vf_engine.Filled) : Filled :=
   ⟨f.label_interstitial, f.media, f.engagement⟩
 
 def absDecided {α β : Type} (f : α → β) (d : vf_engine.Decided α) : Decided β :=
-  ⟨f d.value, d.id.val, absStr d.by⟩
+  ⟨f d.value, d.id.val, absName d.by⟩
 
 /-- `LimitedEngagement` is its first reason followed by the rest. -/
 def absLimited (l : vf_engine.LimitedEngagement) : List P.R := l.first :: l.rest.val
@@ -243,12 +244,12 @@ theorem admit_spec (a : vf_engine.Defaults) (b : vf_engine.Bucket) (r : vf_engin
 the engagement reason list has room to grow (a `Vec::push` past `usize::MAX`
 fails in Rust too), and its result, mapped to the model, is exactly
 `XFormalize.Visibility.Decision.step` on the mapped inputs. -/
-theorem step_refines (d : vf_engine.Decision) (id : vf_engine.RuleId) (by_ : Str)
+theorem step_refines (d : vf_engine.Decision) (id : vf_engine.RuleId) (by_ : vf_engine.Name)
     (kind : vf_engine.ActionKind) (truth : vf_engine.Truth)
     (c : Option vf_engine.Contribution)
     (hcap : ∀ e, d.engagement = some e → e.value.rest.length < Usize.max) :
     vf_engine.Decision.step d id by_ kind truth c ⦃ out =>
-      Decision.step (P := P) (absDecision d) id.val (absStr by_) (absKind kind)
+      Decision.step (P := P) (absDecision d) id.val (absName by_) (absKind kind)
           (absTruth truth) (c.map absContribution) =
         ⟨out.1.1.map absVerdict, absEffect out.1.2.1, out.1.2.2.val, absDecision out.2⟩ ⦄ := by
   unfold vf_engine.Decision.step

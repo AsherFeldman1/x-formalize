@@ -21,54 +21,54 @@ set_option maxRecDepth 2048
 namespace vf_engine
 
 /-- [vf_engine::Hydrators]
-    Source: 'src/lib.rs', lines 17:0-17:30
+    Source: 'src/lib.rs', lines 19:0-19:30
     Visibility: public -/
 @[reducible]
 def Hydrators := Std.U64
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Hydrators}::clone]:
-    Source: 'src/lib.rs', lines 16:9-16:14
+    Source: 'src/lib.rs', lines 18:9-18:14
     Visibility: public -/
 def Hydrators.Insts.CoreCloneClone.clone
   (self : Hydrators) : Result Hydrators := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Hydrators}]
-    Source: 'src/lib.rs', lines 16:9-16:14 -/
+    Source: 'src/lib.rs', lines 18:9-18:14 -/
 @[reducible]
 def Hydrators.Insts.CoreCloneClone : core.clone.Clone Hydrators := {
   clone := Hydrators.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Hydrators}]
-    Source: 'src/lib.rs', lines 16:16-16:20 -/
+    Source: 'src/lib.rs', lines 18:16-18:20 -/
 @[reducible]
 def Hydrators.Insts.CoreMarkerCopy : core.marker.Copy Hydrators := {
   cloneInst := Hydrators.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{impl core::default::Default for vf_engine::Hydrators}::default]:
-    Source: 'src/lib.rs', lines 16:22-16:29
+    Source: 'src/lib.rs', lines 18:22-18:29
     Visibility: public -/
 def Hydrators.Insts.CoreDefaultDefault.default : Result Hydrators := do
   ok (core.default.DefaultU64.default)
 
 /-- Trait implementation: [vf_engine::{impl core::default::Default for vf_engine::Hydrators}]
-    Source: 'src/lib.rs', lines 16:22-16:29 -/
+    Source: 'src/lib.rs', lines 18:22-18:29 -/
 @[reducible]
 def Hydrators.Insts.CoreDefaultDefault : core.default.Default Hydrators := {
   default := Hydrators.Insts.CoreDefaultDefault.default
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::Hydrators> for vf_engine::Hydrators}::eq]:
-    Source: 'src/lib.rs', lines 16:31-16:40
+    Source: 'src/lib.rs', lines 18:31-18:40
     Visibility: public -/
 def Hydrators.Insts.CoreCmpPartialEqHydrators.eq
   (self : Hydrators) (other : Hydrators) : Result Bool := do
   ok (self = other)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::Hydrators> for vf_engine::Hydrators}]
-    Source: 'src/lib.rs', lines 16:31-16:40 -/
+    Source: 'src/lib.rs', lines 18:31-18:40 -/
 @[reducible]
 impl_def Hydrators.Insts.CoreCmpPartialEqHydrators : core.cmp.PartialEq
   Hydrators Hydrators := {
@@ -78,21 +78,21 @@ impl_def Hydrators.Insts.CoreCmpPartialEqHydrators : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::Hydrators}]
-    Source: 'src/lib.rs', lines 16:31-16:40 -/
+    Source: 'src/lib.rs', lines 18:31-18:40 -/
 @[reducible]
 def Hydrators.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq Hydrators := {
 }
 
 /-- [vf_engine::{impl core::cmp::Eq for vf_engine::Hydrators}::assert_fields_are_eq]:
-    Source: 'src/lib.rs', lines 16:42-16:44
+    Source: 'src/lib.rs', lines 18:42-18:44
     Visibility: public -/
 def Hydrators.Insts.CoreCmpEq.assert_fields_are_eq
   (self : Hydrators) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::Hydrators}]
-    Source: 'src/lib.rs', lines 16:42-16:44 -/
+    Source: 'src/lib.rs', lines 18:42-18:44 -/
 @[reducible]
 def Hydrators.Insts.CoreCmpEq : core.cmp.Eq Hydrators := {
   partialEqInst := Hydrators.Insts.CoreCmpPartialEqHydrators
@@ -100,13 +100,13 @@ def Hydrators.Insts.CoreCmpEq : core.cmp.Eq Hydrators := {
 }
 
 /-- [vf_engine::{vf_engine::Hydrators}::empty]:
-    Source: 'src/lib.rs', lines 20:4-22:5
+    Source: 'src/lib.rs', lines 22:4-24:5
     Visibility: public -/
 def Hydrators.empty : Result Hydrators := do
   ok 0#u64
 
 /-- [vf_engine::{vf_engine::Hydrators}::union]:
-    Source: 'src/lib.rs', lines 23:4-25:5
+    Source: 'src/lib.rs', lines 25:4-27:5
     Visibility: public -/
 def Hydrators.union
   (self : Hydrators) (other : Hydrators) : Result Hydrators := do
@@ -114,46 +114,46 @@ def Hydrators.union
   ok i
 
 /-- [vf_engine::{vf_engine::Hydrators}::is_empty]:
-    Source: 'src/lib.rs', lines 26:4-28:5
+    Source: 'src/lib.rs', lines 28:4-30:5
     Visibility: public -/
 def Hydrators.is_empty (self : Hydrators) : Result Bool := do
   ok (self = 0#u64)
 
 /-- [vf_engine::RuleId]
-    Source: 'src/lib.rs', lines 32:0-32:27
+    Source: 'src/lib.rs', lines 34:0-34:27
     Visibility: public -/
 @[reducible]
 def RuleId := Std.U32
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::RuleId}::clone]:
-    Source: 'src/lib.rs', lines 31:9-31:14
+    Source: 'src/lib.rs', lines 33:9-33:14
     Visibility: public -/
 def RuleId.Insts.CoreCloneClone.clone (self : RuleId) : Result RuleId := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::RuleId}]
-    Source: 'src/lib.rs', lines 31:9-31:14 -/
+    Source: 'src/lib.rs', lines 33:9-33:14 -/
 @[reducible]
 def RuleId.Insts.CoreCloneClone : core.clone.Clone RuleId := {
   clone := RuleId.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::RuleId}]
-    Source: 'src/lib.rs', lines 31:16-31:20 -/
+    Source: 'src/lib.rs', lines 33:16-33:20 -/
 @[reducible]
 def RuleId.Insts.CoreMarkerCopy : core.marker.Copy RuleId := {
   cloneInst := RuleId.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::RuleId> for vf_engine::RuleId}::eq]:
-    Source: 'src/lib.rs', lines 31:22-31:31
+    Source: 'src/lib.rs', lines 33:22-33:31
     Visibility: public -/
 def RuleId.Insts.CoreCmpPartialEqRuleId.eq
   (self : RuleId) (other : RuleId) : Result Bool := do
   ok (self = other)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::RuleId> for vf_engine::RuleId}]
-    Source: 'src/lib.rs', lines 31:22-31:31 -/
+    Source: 'src/lib.rs', lines 33:22-33:31 -/
 @[reducible]
 impl_def RuleId.Insts.CoreCmpPartialEqRuleId : core.cmp.PartialEq RuleId RuleId
   := {
@@ -162,63 +162,125 @@ impl_def RuleId.Insts.CoreCmpPartialEqRuleId : core.cmp.PartialEq RuleId RuleId
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::RuleId}]
-    Source: 'src/lib.rs', lines 31:22-31:31 -/
+    Source: 'src/lib.rs', lines 33:22-33:31 -/
 @[reducible]
 def RuleId.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq RuleId := {
 }
 
 /-- [vf_engine::{impl core::cmp::Eq for vf_engine::RuleId}::assert_fields_are_eq]:
-    Source: 'src/lib.rs', lines 31:33-31:35
+    Source: 'src/lib.rs', lines 33:33-33:35
     Visibility: public -/
 def RuleId.Insts.CoreCmpEq.assert_fields_are_eq
   (self : RuleId) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::RuleId}]
-    Source: 'src/lib.rs', lines 31:33-31:35 -/
+    Source: 'src/lib.rs', lines 33:33-33:35 -/
 @[reducible]
 def RuleId.Insts.CoreCmpEq : core.cmp.Eq RuleId := {
   partialEqInst := RuleId.Insts.CoreCmpPartialEqRuleId
   assert_fields_are_eq := RuleId.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
+/-- [vf_engine::Name]
+    Source: 'src/lib.rs', lines 40:0-40:25
+    Visibility: public -/
+@[reducible]
+def Name := Std.U32
+
+/-- [vf_engine::{impl core::clone::Clone for vf_engine::Name}::clone]:
+    Source: 'src/lib.rs', lines 39:9-39:14
+    Visibility: public -/
+def Name.Insts.CoreCloneClone.clone (self : Name) : Result Name := do
+  ok self
+
+/-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Name}]
+    Source: 'src/lib.rs', lines 39:9-39:14 -/
+@[reducible]
+def Name.Insts.CoreCloneClone : core.clone.Clone Name := {
+  clone := Name.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Name}]
+    Source: 'src/lib.rs', lines 39:16-39:20 -/
+@[reducible]
+def Name.Insts.CoreMarkerCopy : core.marker.Copy Name := {
+  cloneInst := Name.Insts.CoreCloneClone
+}
+
+/-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::Name> for vf_engine::Name}::eq]:
+    Source: 'src/lib.rs', lines 39:22-39:31
+    Visibility: public -/
+def Name.Insts.CoreCmpPartialEqName.eq
+  (self : Name) (other : Name) : Result Bool := do
+  ok (self = other)
+
+/-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::Name> for vf_engine::Name}]
+    Source: 'src/lib.rs', lines 39:22-39:31 -/
+@[reducible]
+impl_def Name.Insts.CoreCmpPartialEqName : core.cmp.PartialEq Name Name := {
+  eq := Name.Insts.CoreCmpPartialEqName.eq
+  ne := core.cmp.PartialEq.ne.trait_default Name.Insts.CoreCmpPartialEqName
+}
+
+/-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::Name}]
+    Source: 'src/lib.rs', lines 39:22-39:31 -/
+@[reducible]
+def Name.Insts.CoreMarkerStructuralPartialEq : core.marker.StructuralPartialEq
+  Name := {
+}
+
+/-- [vf_engine::{impl core::cmp::Eq for vf_engine::Name}::assert_fields_are_eq]:
+    Source: 'src/lib.rs', lines 39:33-39:35
+    Visibility: public -/
+def Name.Insts.CoreCmpEq.assert_fields_are_eq (self : Name) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::Name}]
+    Source: 'src/lib.rs', lines 39:33-39:35 -/
+@[reducible]
+def Name.Insts.CoreCmpEq : core.cmp.Eq Name := {
+  partialEqInst := Name.Insts.CoreCmpPartialEqName
+  assert_fields_are_eq := Name.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
 /-- [vf_engine::Withholding]
-    Source: 'src/lib.rs', lines 35:0-35:32
+    Source: 'src/lib.rs', lines 43:0-43:32
     Visibility: public -/
 @[reducible]
 def Withholding := Std.U32
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Withholding}::clone]:
-    Source: 'src/lib.rs', lines 34:9-34:14
+    Source: 'src/lib.rs', lines 42:9-42:14
     Visibility: public -/
 def Withholding.Insts.CoreCloneClone.clone
   (self : Withholding) : Result Withholding := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Withholding}]
-    Source: 'src/lib.rs', lines 34:9-34:14 -/
+    Source: 'src/lib.rs', lines 42:9-42:14 -/
 @[reducible]
 def Withholding.Insts.CoreCloneClone : core.clone.Clone Withholding := {
   clone := Withholding.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Withholding}]
-    Source: 'src/lib.rs', lines 34:16-34:20 -/
+    Source: 'src/lib.rs', lines 42:16-42:20 -/
 @[reducible]
 def Withholding.Insts.CoreMarkerCopy : core.marker.Copy Withholding := {
   cloneInst := Withholding.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::Withholding> for vf_engine::Withholding}::eq]:
-    Source: 'src/lib.rs', lines 34:22-34:31
+    Source: 'src/lib.rs', lines 42:22-42:31
     Visibility: public -/
 def Withholding.Insts.CoreCmpPartialEqWithholding.eq
   (self : Withholding) (other : Withholding) : Result Bool := do
   ok (self = other)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::Withholding> for vf_engine::Withholding}]
-    Source: 'src/lib.rs', lines 34:22-34:31 -/
+    Source: 'src/lib.rs', lines 42:22-42:31 -/
 @[reducible]
 impl_def Withholding.Insts.CoreCmpPartialEqWithholding : core.cmp.PartialEq
   Withholding Withholding := {
@@ -228,21 +290,21 @@ impl_def Withholding.Insts.CoreCmpPartialEqWithholding : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::Withholding}]
-    Source: 'src/lib.rs', lines 34:22-34:31 -/
+    Source: 'src/lib.rs', lines 42:22-42:31 -/
 @[reducible]
 def Withholding.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq Withholding := {
 }
 
 /-- [vf_engine::{impl core::cmp::Eq for vf_engine::Withholding}::assert_fields_are_eq]:
-    Source: 'src/lib.rs', lines 34:33-34:35
+    Source: 'src/lib.rs', lines 42:33-42:35
     Visibility: public -/
 def Withholding.Insts.CoreCmpEq.assert_fields_are_eq
   (self : Withholding) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::Withholding}]
-    Source: 'src/lib.rs', lines 34:33-34:35 -/
+    Source: 'src/lib.rs', lines 42:33-42:35 -/
 @[reducible]
 def Withholding.Insts.CoreCmpEq : core.cmp.Eq Withholding := {
   partialEqInst := Withholding.Insts.CoreCmpPartialEqWithholding
@@ -250,40 +312,40 @@ def Withholding.Insts.CoreCmpEq : core.cmp.Eq Withholding := {
 }
 
 /-- [vf_engine::Notice]
-    Source: 'src/lib.rs', lines 37:0-37:27
+    Source: 'src/lib.rs', lines 45:0-45:27
     Visibility: public -/
 @[reducible]
 def Notice := Std.U32
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Notice}::clone]:
-    Source: 'src/lib.rs', lines 36:9-36:14
+    Source: 'src/lib.rs', lines 44:9-44:14
     Visibility: public -/
 def Notice.Insts.CoreCloneClone.clone (self : Notice) : Result Notice := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Notice}]
-    Source: 'src/lib.rs', lines 36:9-36:14 -/
+    Source: 'src/lib.rs', lines 44:9-44:14 -/
 @[reducible]
 def Notice.Insts.CoreCloneClone : core.clone.Clone Notice := {
   clone := Notice.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Notice}]
-    Source: 'src/lib.rs', lines 36:16-36:20 -/
+    Source: 'src/lib.rs', lines 44:16-44:20 -/
 @[reducible]
 def Notice.Insts.CoreMarkerCopy : core.marker.Copy Notice := {
   cloneInst := Notice.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::Notice> for vf_engine::Notice}::eq]:
-    Source: 'src/lib.rs', lines 36:22-36:31
+    Source: 'src/lib.rs', lines 44:22-44:31
     Visibility: public -/
 def Notice.Insts.CoreCmpPartialEqNotice.eq
   (self : Notice) (other : Notice) : Result Bool := do
   ok (self = other)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::Notice> for vf_engine::Notice}]
-    Source: 'src/lib.rs', lines 36:22-36:31 -/
+    Source: 'src/lib.rs', lines 44:22-44:31 -/
 @[reducible]
 impl_def Notice.Insts.CoreCmpPartialEqNotice : core.cmp.PartialEq Notice Notice
   := {
@@ -292,21 +354,21 @@ impl_def Notice.Insts.CoreCmpPartialEqNotice : core.cmp.PartialEq Notice Notice
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::Notice}]
-    Source: 'src/lib.rs', lines 36:22-36:31 -/
+    Source: 'src/lib.rs', lines 44:22-44:31 -/
 @[reducible]
 def Notice.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq Notice := {
 }
 
 /-- [vf_engine::{impl core::cmp::Eq for vf_engine::Notice}::assert_fields_are_eq]:
-    Source: 'src/lib.rs', lines 36:33-36:35
+    Source: 'src/lib.rs', lines 44:33-44:35
     Visibility: public -/
 def Notice.Insts.CoreCmpEq.assert_fields_are_eq
   (self : Notice) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::Notice}]
-    Source: 'src/lib.rs', lines 36:33-36:35 -/
+    Source: 'src/lib.rs', lines 44:33-44:35 -/
 @[reducible]
 def Notice.Insts.CoreCmpEq : core.cmp.Eq Notice := {
   partialEqInst := Notice.Insts.CoreCmpPartialEqNotice
@@ -314,20 +376,20 @@ def Notice.Insts.CoreCmpEq : core.cmp.Eq Notice := {
 }
 
 /-- [vf_engine::LabelInterstitial]
-    Source: 'src/lib.rs', lines 39:0-39:38
+    Source: 'src/lib.rs', lines 47:0-47:38
     Visibility: public -/
 @[reducible]
 def LabelInterstitial := Std.U32
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::LabelInterstitial}::clone]:
-    Source: 'src/lib.rs', lines 38:9-38:14
+    Source: 'src/lib.rs', lines 46:9-46:14
     Visibility: public -/
 def LabelInterstitial.Insts.CoreCloneClone.clone
   (self : LabelInterstitial) : Result LabelInterstitial := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::LabelInterstitial}]
-    Source: 'src/lib.rs', lines 38:9-38:14 -/
+    Source: 'src/lib.rs', lines 46:9-46:14 -/
 @[reducible]
 def LabelInterstitial.Insts.CoreCloneClone : core.clone.Clone LabelInterstitial
   := {
@@ -335,7 +397,7 @@ def LabelInterstitial.Insts.CoreCloneClone : core.clone.Clone LabelInterstitial
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::LabelInterstitial}]
-    Source: 'src/lib.rs', lines 38:16-38:20 -/
+    Source: 'src/lib.rs', lines 46:16-46:20 -/
 @[reducible]
 def LabelInterstitial.Insts.CoreMarkerCopy : core.marker.Copy LabelInterstitial
   := {
@@ -343,14 +405,14 @@ def LabelInterstitial.Insts.CoreMarkerCopy : core.marker.Copy LabelInterstitial
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::LabelInterstitial> for vf_engine::LabelInterstitial}::eq]:
-    Source: 'src/lib.rs', lines 38:22-38:31
+    Source: 'src/lib.rs', lines 46:22-46:31
     Visibility: public -/
 def LabelInterstitial.Insts.CoreCmpPartialEqLabelInterstitial.eq
   (self : LabelInterstitial) (other : LabelInterstitial) : Result Bool := do
   ok (self = other)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::LabelInterstitial> for vf_engine::LabelInterstitial}]
-    Source: 'src/lib.rs', lines 38:22-38:31 -/
+    Source: 'src/lib.rs', lines 46:22-46:31 -/
 @[reducible]
 impl_def LabelInterstitial.Insts.CoreCmpPartialEqLabelInterstitial :
   core.cmp.PartialEq LabelInterstitial LabelInterstitial := {
@@ -360,21 +422,21 @@ impl_def LabelInterstitial.Insts.CoreCmpPartialEqLabelInterstitial :
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::LabelInterstitial}]
-    Source: 'src/lib.rs', lines 38:22-38:31 -/
+    Source: 'src/lib.rs', lines 46:22-46:31 -/
 @[reducible]
 def LabelInterstitial.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq LabelInterstitial := {
 }
 
 /-- [vf_engine::{impl core::cmp::Eq for vf_engine::LabelInterstitial}::assert_fields_are_eq]:
-    Source: 'src/lib.rs', lines 38:33-38:35
+    Source: 'src/lib.rs', lines 46:33-46:35
     Visibility: public -/
 def LabelInterstitial.Insts.CoreCmpEq.assert_fields_are_eq
   (self : LabelInterstitial) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::LabelInterstitial}]
-    Source: 'src/lib.rs', lines 38:33-38:35 -/
+    Source: 'src/lib.rs', lines 46:33-46:35 -/
 @[reducible]
 def LabelInterstitial.Insts.CoreCmpEq : core.cmp.Eq LabelInterstitial := {
   partialEqInst := LabelInterstitial.Insts.CoreCmpPartialEqLabelInterstitial
@@ -383,20 +445,20 @@ def LabelInterstitial.Insts.CoreCmpEq : core.cmp.Eq LabelInterstitial := {
 }
 
 /-- [vf_engine::MediaRestriction]
-    Source: 'src/lib.rs', lines 41:0-41:37
+    Source: 'src/lib.rs', lines 49:0-49:37
     Visibility: public -/
 @[reducible]
 def MediaRestriction := Std.U32
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::MediaRestriction}::clone]:
-    Source: 'src/lib.rs', lines 40:9-40:14
+    Source: 'src/lib.rs', lines 48:9-48:14
     Visibility: public -/
 def MediaRestriction.Insts.CoreCloneClone.clone
   (self : MediaRestriction) : Result MediaRestriction := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::MediaRestriction}]
-    Source: 'src/lib.rs', lines 40:9-40:14 -/
+    Source: 'src/lib.rs', lines 48:9-48:14 -/
 @[reducible]
 def MediaRestriction.Insts.CoreCloneClone : core.clone.Clone MediaRestriction
   := {
@@ -404,7 +466,7 @@ def MediaRestriction.Insts.CoreCloneClone : core.clone.Clone MediaRestriction
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::MediaRestriction}]
-    Source: 'src/lib.rs', lines 40:16-40:20 -/
+    Source: 'src/lib.rs', lines 48:16-48:20 -/
 @[reducible]
 def MediaRestriction.Insts.CoreMarkerCopy : core.marker.Copy MediaRestriction
   := {
@@ -412,14 +474,14 @@ def MediaRestriction.Insts.CoreMarkerCopy : core.marker.Copy MediaRestriction
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::MediaRestriction> for vf_engine::MediaRestriction}::eq]:
-    Source: 'src/lib.rs', lines 40:22-40:31
+    Source: 'src/lib.rs', lines 48:22-48:31
     Visibility: public -/
 def MediaRestriction.Insts.CoreCmpPartialEqMediaRestriction.eq
   (self : MediaRestriction) (other : MediaRestriction) : Result Bool := do
   ok (self = other)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::MediaRestriction> for vf_engine::MediaRestriction}]
-    Source: 'src/lib.rs', lines 40:22-40:31 -/
+    Source: 'src/lib.rs', lines 48:22-48:31 -/
 @[reducible]
 impl_def MediaRestriction.Insts.CoreCmpPartialEqMediaRestriction :
   core.cmp.PartialEq MediaRestriction MediaRestriction := {
@@ -429,21 +491,21 @@ impl_def MediaRestriction.Insts.CoreCmpPartialEqMediaRestriction :
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::MediaRestriction}]
-    Source: 'src/lib.rs', lines 40:22-40:31 -/
+    Source: 'src/lib.rs', lines 48:22-48:31 -/
 @[reducible]
 def MediaRestriction.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq MediaRestriction := {
 }
 
 /-- [vf_engine::{impl core::cmp::Eq for vf_engine::MediaRestriction}::assert_fields_are_eq]:
-    Source: 'src/lib.rs', lines 40:33-40:35
+    Source: 'src/lib.rs', lines 48:33-48:35
     Visibility: public -/
 def MediaRestriction.Insts.CoreCmpEq.assert_fields_are_eq
   (self : MediaRestriction) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::MediaRestriction}]
-    Source: 'src/lib.rs', lines 40:33-40:35 -/
+    Source: 'src/lib.rs', lines 48:33-48:35 -/
 @[reducible]
 def MediaRestriction.Insts.CoreCmpEq : core.cmp.Eq MediaRestriction := {
   partialEqInst := MediaRestriction.Insts.CoreCmpPartialEqMediaRestriction
@@ -451,20 +513,20 @@ def MediaRestriction.Insts.CoreCmpEq : core.cmp.Eq MediaRestriction := {
 }
 
 /-- [vf_engine::LimitedEngagementReason]
-    Source: 'src/lib.rs', lines 43:0-43:44
+    Source: 'src/lib.rs', lines 51:0-51:44
     Visibility: public -/
 @[reducible]
 def LimitedEngagementReason := Std.U32
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::LimitedEngagementReason}::clone]:
-    Source: 'src/lib.rs', lines 42:9-42:14
+    Source: 'src/lib.rs', lines 50:9-50:14
     Visibility: public -/
 def LimitedEngagementReason.Insts.CoreCloneClone.clone
   (self : LimitedEngagementReason) : Result LimitedEngagementReason := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::LimitedEngagementReason}]
-    Source: 'src/lib.rs', lines 42:9-42:14 -/
+    Source: 'src/lib.rs', lines 50:9-50:14 -/
 @[reducible]
 def LimitedEngagementReason.Insts.CoreCloneClone : core.clone.Clone
   LimitedEngagementReason := {
@@ -472,7 +534,7 @@ def LimitedEngagementReason.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::LimitedEngagementReason}]
-    Source: 'src/lib.rs', lines 42:16-42:20 -/
+    Source: 'src/lib.rs', lines 50:16-50:20 -/
 @[reducible]
 def LimitedEngagementReason.Insts.CoreMarkerCopy : core.marker.Copy
   LimitedEngagementReason := {
@@ -480,7 +542,7 @@ def LimitedEngagementReason.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::LimitedEngagementReason> for vf_engine::LimitedEngagementReason}::eq]:
-    Source: 'src/lib.rs', lines 42:22-42:31
+    Source: 'src/lib.rs', lines 50:22-50:31
     Visibility: public -/
 def LimitedEngagementReason.Insts.CoreCmpPartialEqLimitedEngagementReason.eq
   (self : LimitedEngagementReason) (other : LimitedEngagementReason) :
@@ -489,7 +551,7 @@ def LimitedEngagementReason.Insts.CoreCmpPartialEqLimitedEngagementReason.eq
   ok (self = other)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::LimitedEngagementReason> for vf_engine::LimitedEngagementReason}]
-    Source: 'src/lib.rs', lines 42:22-42:31 -/
+    Source: 'src/lib.rs', lines 50:22-50:31 -/
 @[reducible]
 impl_def LimitedEngagementReason.Insts.CoreCmpPartialEqLimitedEngagementReason
   : core.cmp.PartialEq LimitedEngagementReason LimitedEngagementReason := {
@@ -500,21 +562,21 @@ impl_def LimitedEngagementReason.Insts.CoreCmpPartialEqLimitedEngagementReason
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::LimitedEngagementReason}]
-    Source: 'src/lib.rs', lines 42:22-42:31 -/
+    Source: 'src/lib.rs', lines 50:22-50:31 -/
 @[reducible]
 def LimitedEngagementReason.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq LimitedEngagementReason := {
 }
 
 /-- [vf_engine::{impl core::cmp::Eq for vf_engine::LimitedEngagementReason}::assert_fields_are_eq]:
-    Source: 'src/lib.rs', lines 42:33-42:35
+    Source: 'src/lib.rs', lines 50:33-50:35
     Visibility: public -/
 def LimitedEngagementReason.Insts.CoreCmpEq.assert_fields_are_eq
   (self : LimitedEngagementReason) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::LimitedEngagementReason}]
-    Source: 'src/lib.rs', lines 42:33-42:35 -/
+    Source: 'src/lib.rs', lines 50:33-50:35 -/
 @[reducible]
 def LimitedEngagementReason.Insts.CoreCmpEq : core.cmp.Eq
   LimitedEngagementReason := {
@@ -525,7 +587,7 @@ def LimitedEngagementReason.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [vf_engine::Truth]
-    Source: 'src/lib.rs', lines 49:0-53:1
+    Source: 'src/lib.rs', lines 57:0-61:1
     Visibility: public -/
 @[discriminant isize]
 inductive Truth where
@@ -534,27 +596,27 @@ inductive Truth where
 | Unknown : Bool → Hydrators → Truth
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Truth}::clone]:
-    Source: 'src/lib.rs', lines 48:9-48:14
+    Source: 'src/lib.rs', lines 56:9-56:14
     Visibility: public -/
 def Truth.Insts.CoreCloneClone.clone (self : Truth) : Result Truth := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Truth}]
-    Source: 'src/lib.rs', lines 48:9-48:14 -/
+    Source: 'src/lib.rs', lines 56:9-56:14 -/
 @[reducible]
 def Truth.Insts.CoreCloneClone : core.clone.Clone Truth := {
   clone := Truth.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Truth}]
-    Source: 'src/lib.rs', lines 48:16-48:20 -/
+    Source: 'src/lib.rs', lines 56:16-56:20 -/
 @[reducible]
 def Truth.Insts.CoreMarkerCopy : core.marker.Copy Truth := {
   cloneInst := Truth.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{vf_engine::Truth}::resolves_true]:
-    Source: 'src/lib.rs', lines 56:4-63:5
+    Source: 'src/lib.rs', lines 64:4-71:5
     Visibility: public -/
 def Truth.resolves_true (self : Truth) : Result Bool := do
   match self with
@@ -563,7 +625,7 @@ def Truth.resolves_true (self : Truth) : Result Bool := do
   | Truth.Unknown default _ => ok default
 
 /-- [vf_engine::Contribution]
-    Source: 'src/lib.rs', lines 66:0-72:1
+    Source: 'src/lib.rs', lines 75:0-81:1
     Visibility: public -/
 @[discriminant isize]
 inductive Contribution where
@@ -573,16 +635,37 @@ inductive Contribution where
 | Notice : Notice → Contribution
 | LabelInterstitial : LabelInterstitial → Contribution
 
+/-- [vf_engine::{impl core::clone::Clone for vf_engine::Contribution}::clone]:
+    Source: 'src/lib.rs', lines 74:9-74:14
+    Visibility: public -/
+def Contribution.Insts.CoreCloneClone.clone
+  (self : Contribution) : Result Contribution := do
+  ok self
+
+/-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Contribution}]
+    Source: 'src/lib.rs', lines 74:9-74:14 -/
+@[reducible]
+def Contribution.Insts.CoreCloneClone : core.clone.Clone Contribution := {
+  clone := Contribution.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Contribution}]
+    Source: 'src/lib.rs', lines 74:16-74:20 -/
+@[reducible]
+def Contribution.Insts.CoreMarkerCopy : core.marker.Copy Contribution := {
+  cloneInst := Contribution.Insts.CoreCloneClone
+}
+
 /-- [vf_engine::Decided]
-    Source: 'src/lib.rs', lines 77:0-81:1
+    Source: 'src/lib.rs', lines 86:0-90:1
     Visibility: public -/
 structure Decided (T : Type _) where
   value : T
   id : RuleId
-  «by» : Str
+  «by» : Name
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Decided<T>}::clone]:
-    Source: 'src/lib.rs', lines 76:9-76:14
+    Source: 'src/lib.rs', lines 85:9-85:14
     Visibility: public -/
 def Decided.Insts.CoreCloneClone.clone
   {T : Type _} (corecloneCloneInst : core.clone.Clone T) (self : Decided T) :
@@ -590,11 +673,11 @@ def Decided.Insts.CoreCloneClone.clone
   := do
   let t ← corecloneCloneInst.clone self.value
   let ri ← RuleId.Insts.CoreCloneClone.clone self.id
-  let s ← core.clone.impls.CloneShared.clone self.by
-  ok { value := t, id := ri, «by» := s }
+  let n ← Name.Insts.CoreCloneClone.clone self.by
+  ok { value := t, id := ri, «by» := n }
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Decided<T>}]
-    Source: 'src/lib.rs', lines 76:9-76:14 -/
+    Source: 'src/lib.rs', lines 85:9-85:14 -/
 @[reducible]
 def Decided.Insts.CoreCloneClone {T : Type _} (corecloneCloneInst :
   core.clone.Clone T) : core.clone.Clone (Decided T) := {
@@ -602,14 +685,14 @@ def Decided.Insts.CoreCloneClone {T : Type _} (corecloneCloneInst :
 }
 
 /-- [vf_engine::LimitedEngagement]
-    Source: 'src/lib.rs', lines 84:0-87:1
+    Source: 'src/lib.rs', lines 93:0-96:1
     Visibility: public -/
 structure LimitedEngagement where
   first : LimitedEngagementReason
   rest : alloc.vec.Vec LimitedEngagementReason
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::LimitedEngagement}::clone]:
-    Source: 'src/lib.rs', lines 83:9-83:14
+    Source: 'src/lib.rs', lines 92:9-92:14
     Visibility: public -/
 def LimitedEngagement.Insts.CoreCloneClone.clone
   (self : LimitedEngagement) : Result LimitedEngagement := do
@@ -620,7 +703,7 @@ def LimitedEngagement.Insts.CoreCloneClone.clone
   ok { first := ler, rest := v }
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::LimitedEngagement}]
-    Source: 'src/lib.rs', lines 83:9-83:14 -/
+    Source: 'src/lib.rs', lines 92:9-92:14 -/
 @[reducible]
 def LimitedEngagement.Insts.CoreCloneClone : core.clone.Clone LimitedEngagement
   := {
@@ -628,14 +711,14 @@ def LimitedEngagement.Insts.CoreCloneClone : core.clone.Clone LimitedEngagement
 }
 
 /-- [vf_engine::{vf_engine::LimitedEngagement}::new]:
-    Source: 'src/lib.rs', lines 90:4-95:5
+    Source: 'src/lib.rs', lines 99:4-104:5
     Visibility: public -/
 def LimitedEngagement.new
   (reason : LimitedEngagementReason) : Result LimitedEngagement := do
   ok { first := reason, rest := (alloc.vec.Vec.new LimitedEngagementReason) }
 
 /-- [vf_engine::{vf_engine::LimitedEngagement}::add]: loop body 0:
-    Source: 'src/lib.rs', lines 102:8-107:9
+    Source: 'src/lib.rs', lines 111:8-116:9
     Visibility: public -/
 @[rust_loop_body]
 def LimitedEngagement.add_loop.body
@@ -660,7 +743,7 @@ def LimitedEngagement.add_loop.body
   else ok (done added)
 
 /-- [vf_engine::{vf_engine::LimitedEngagement}::add]: loop 0:
-    Source: 'src/lib.rs', lines 102:8-107:9
+    Source: 'src/lib.rs', lines 111:8-116:9
     Visibility: public -/
 @[rust_loop]
 def LimitedEngagement.add_loop
@@ -673,7 +756,7 @@ def LimitedEngagement.add_loop
     (added, i)
 
 /-- [vf_engine::{vf_engine::LimitedEngagement}::add]:
-    Source: 'src/lib.rs', lines 97:4-112:5
+    Source: 'src/lib.rs', lines 106:4-121:5
     Visibility: public -/
 def LimitedEngagement.add
   (self : LimitedEngagement) (reason : LimitedEngagementReason) :
@@ -691,7 +774,7 @@ def LimitedEngagement.add
   else ok (added1, self)
 
 /-- [vf_engine::Verdict]
-    Source: 'src/lib.rs', lines 115:0-123:1
+    Source: 'src/lib.rs', lines 124:0-132:1
     Visibility: public -/
 @[discriminant isize]
 inductive Verdict where
@@ -704,7 +787,7 @@ inductive Verdict where
   Verdict
 
 /-- [vf_engine::ActionKind]
-    Source: 'src/lib.rs', lines 128:0-136:1
+    Source: 'src/lib.rs', lines 137:0-145:1
     Visibility: public -/
 @[discriminant isize]
 inductive ActionKind where
@@ -717,28 +800,28 @@ inductive ActionKind where
 | LimitedEngagement : ActionKind
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::ActionKind}::clone]:
-    Source: 'src/lib.rs', lines 127:9-127:14
+    Source: 'src/lib.rs', lines 136:9-136:14
     Visibility: public -/
 def ActionKind.Insts.CoreCloneClone.clone
   (self : ActionKind) : Result ActionKind := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::ActionKind}]
-    Source: 'src/lib.rs', lines 127:9-127:14 -/
+    Source: 'src/lib.rs', lines 136:9-136:14 -/
 @[reducible]
 def ActionKind.Insts.CoreCloneClone : core.clone.Clone ActionKind := {
   clone := ActionKind.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::ActionKind}]
-    Source: 'src/lib.rs', lines 127:16-127:20 -/
+    Source: 'src/lib.rs', lines 136:16-136:20 -/
 @[reducible]
 def ActionKind.Insts.CoreMarkerCopy : core.marker.Copy ActionKind := {
   cloneInst := ActionKind.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::ActionKind> for vf_engine::ActionKind}::eq]:
-    Source: 'src/lib.rs', lines 127:22-127:31
+    Source: 'src/lib.rs', lines 136:22-136:31
     Visibility: public -/
 def ActionKind.Insts.CoreCmpPartialEqActionKind.eq
   (self : ActionKind) (other : ActionKind) : Result Bool := do
@@ -747,7 +830,7 @@ def ActionKind.Insts.CoreCmpPartialEqActionKind.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::ActionKind> for vf_engine::ActionKind}]
-    Source: 'src/lib.rs', lines 127:22-127:31 -/
+    Source: 'src/lib.rs', lines 136:22-136:31 -/
 @[reducible]
 impl_def ActionKind.Insts.CoreCmpPartialEqActionKind : core.cmp.PartialEq
   ActionKind ActionKind := {
@@ -757,14 +840,14 @@ impl_def ActionKind.Insts.CoreCmpPartialEqActionKind : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::ActionKind}]
-    Source: 'src/lib.rs', lines 127:22-127:31 -/
+    Source: 'src/lib.rs', lines 136:22-136:31 -/
 @[reducible]
 def ActionKind.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq ActionKind := {
 }
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::ActionKind}]
-    Source: 'src/lib.rs', lines 127:33-127:35 -/
+    Source: 'src/lib.rs', lines 136:33-136:35 -/
 @[reducible]
 impl_def ActionKind.Insts.CoreCmpEq : core.cmp.Eq ActionKind := {
   partialEqInst := ActionKind.Insts.CoreCmpPartialEqActionKind
@@ -773,7 +856,7 @@ impl_def ActionKind.Insts.CoreCmpEq : core.cmp.Eq ActionKind := {
 }
 
 /-- [vf_engine::Filled]
-    Source: 'src/lib.rs', lines 139:0-143:1
+    Source: 'src/lib.rs', lines 148:0-152:1
     Visibility: public -/
 structure Filled where
   label_interstitial : Bool
@@ -781,27 +864,27 @@ structure Filled where
   engagement : Bool
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Filled}::clone]:
-    Source: 'src/lib.rs', lines 138:9-138:14
+    Source: 'src/lib.rs', lines 147:9-147:14
     Visibility: public -/
 def Filled.Insts.CoreCloneClone.clone (self : Filled) : Result Filled := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Filled}]
-    Source: 'src/lib.rs', lines 138:9-138:14 -/
+    Source: 'src/lib.rs', lines 147:9-147:14 -/
 @[reducible]
 def Filled.Insts.CoreCloneClone : core.clone.Clone Filled := {
   clone := Filled.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Filled}]
-    Source: 'src/lib.rs', lines 138:16-138:20 -/
+    Source: 'src/lib.rs', lines 147:16-147:20 -/
 @[reducible]
 def Filled.Insts.CoreMarkerCopy : core.marker.Copy Filled := {
   cloneInst := Filled.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{vf_engine::ActionKind}::severity]:
-    Source: 'src/lib.rs', lines 146:4-156:5
+    Source: 'src/lib.rs', lines 155:4-165:5
     Visibility: public -/
 def ActionKind.severity (self : ActionKind) : Result Std.U8 := do
   match self with
@@ -814,7 +897,7 @@ def ActionKind.severity (self : ActionKind) : Result Std.U8 := do
   | ActionKind.LimitedEngagement => ok 6#u8
 
 /-- [vf_engine::Effect]
-    Source: 'src/lib.rs', lines 200:0-213:1
+    Source: 'src/lib.rs', lines 209:0-222:1
     Visibility: public -/
 @[discriminant isize]
 inductive Effect where
@@ -832,7 +915,7 @@ inductive Effect where
 | SkippedByExperiment : Effect
 
 /-- [vf_engine::{vf_engine::ActionKind}::kept_by]:
-    Source: 'src/lib.rs', lines 158:4-176:5
+    Source: 'src/lib.rs', lines 167:4-185:5
     Visibility: public -/
 def ActionKind.kept_by
   (self : ActionKind) (filled : Filled) : Result (Option Effect) := do
@@ -858,7 +941,7 @@ def ActionKind.kept_by
   | ActionKind.LimitedEngagement => ok none
 
 /-- [vf_engine::{vf_engine::ActionKind}::admits_defaults]:
-    Source: 'src/lib.rs', lines 178:4-186:5
+    Source: 'src/lib.rs', lines 187:4-195:5
     Visibility: public -/
 def ActionKind.admits_defaults
   (self : ActionKind) (filled : Filled) : Result Bool := do
@@ -878,7 +961,7 @@ def ActionKind.admits_defaults
     ok (core.option.Option.is_none o)
 
 /-- [vf_engine::Bucket]
-    Source: 'src/lib.rs', lines 236:0-240:1
+    Source: 'src/lib.rs', lines 245:0-249:1
     Visibility: public -/
 @[discriminant u8]
 inductive Bucket where
@@ -887,7 +970,7 @@ inductive Bucket where
 | Engagement : Bucket
 
 /-- [vf_engine::{vf_engine::ActionKind}::bucket]:
-    Source: 'src/lib.rs', lines 188:4-196:5
+    Source: 'src/lib.rs', lines 197:4-205:5
     Visibility: public -/
 def ActionKind.bucket (self : ActionKind) : Result Bucket := do
   match self with
@@ -900,27 +983,27 @@ def ActionKind.bucket (self : ActionKind) : Result Bucket := do
   | ActionKind.LimitedEngagement => ok Bucket.Engagement
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Effect}::clone]:
-    Source: 'src/lib.rs', lines 199:9-199:14
+    Source: 'src/lib.rs', lines 208:9-208:14
     Visibility: public -/
 def Effect.Insts.CoreCloneClone.clone (self : Effect) : Result Effect := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Effect}]
-    Source: 'src/lib.rs', lines 199:9-199:14 -/
+    Source: 'src/lib.rs', lines 208:9-208:14 -/
 @[reducible]
 def Effect.Insts.CoreCloneClone : core.clone.Clone Effect := {
   clone := Effect.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Effect}]
-    Source: 'src/lib.rs', lines 199:16-199:20 -/
+    Source: 'src/lib.rs', lines 208:16-208:20 -/
 @[reducible]
 def Effect.Insts.CoreMarkerCopy : core.marker.Copy Effect := {
   cloneInst := Effect.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::Effect> for vf_engine::Effect}::eq]:
-    Source: 'src/lib.rs', lines 199:22-199:31
+    Source: 'src/lib.rs', lines 208:22-208:31
     Visibility: public -/
 def Effect.Insts.CoreCmpPartialEqEffect.eq
   (self : Effect) (other : Effect) : Result Bool := do
@@ -929,7 +1012,7 @@ def Effect.Insts.CoreCmpPartialEqEffect.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::Effect> for vf_engine::Effect}]
-    Source: 'src/lib.rs', lines 199:22-199:31 -/
+    Source: 'src/lib.rs', lines 208:22-208:31 -/
 @[reducible]
 impl_def Effect.Insts.CoreCmpPartialEqEffect : core.cmp.PartialEq Effect Effect
   := {
@@ -938,14 +1021,14 @@ impl_def Effect.Insts.CoreCmpPartialEqEffect : core.cmp.PartialEq Effect Effect
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::Effect}]
-    Source: 'src/lib.rs', lines 199:22-199:31 -/
+    Source: 'src/lib.rs', lines 208:22-208:31 -/
 @[reducible]
 def Effect.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq Effect := {
 }
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::Effect}]
-    Source: 'src/lib.rs', lines 199:33-199:35 -/
+    Source: 'src/lib.rs', lines 208:33-208:35 -/
 @[reducible]
 impl_def Effect.Insts.CoreCmpEq : core.cmp.Eq Effect := {
   partialEqInst := Effect.Insts.CoreCmpPartialEqEffect
@@ -954,7 +1037,7 @@ impl_def Effect.Insts.CoreCmpEq : core.cmp.Eq Effect := {
 }
 
 /-- [vf_engine::{vf_engine::Effect}::changes_verdict]:
-    Source: 'src/lib.rs', lines 216:4-231:5
+    Source: 'src/lib.rs', lines 225:4-240:5
     Visibility: public -/
 def Effect.changes_verdict (self : Effect) : Result Bool := do
   match self with
@@ -972,27 +1055,27 @@ def Effect.changes_verdict (self : Effect) : Result Bool := do
   | Effect.SkippedByExperiment => ok false
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Bucket}::clone]:
-    Source: 'src/lib.rs', lines 234:9-234:14
+    Source: 'src/lib.rs', lines 243:9-243:14
     Visibility: public -/
 def Bucket.Insts.CoreCloneClone.clone (self : Bucket) : Result Bucket := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Bucket}]
-    Source: 'src/lib.rs', lines 234:9-234:14 -/
+    Source: 'src/lib.rs', lines 243:9-243:14 -/
 @[reducible]
 def Bucket.Insts.CoreCloneClone : core.clone.Clone Bucket := {
   clone := Bucket.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Bucket}]
-    Source: 'src/lib.rs', lines 234:16-234:20 -/
+    Source: 'src/lib.rs', lines 243:16-243:20 -/
 @[reducible]
 def Bucket.Insts.CoreMarkerCopy : core.marker.Copy Bucket := {
   cloneInst := Bucket.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::Bucket> for vf_engine::Bucket}::eq]:
-    Source: 'src/lib.rs', lines 234:22-234:31
+    Source: 'src/lib.rs', lines 243:22-243:31
     Visibility: public -/
 def Bucket.Insts.CoreCmpPartialEqBucket.eq
   (self : Bucket) (other : Bucket) : Result Bool := do
@@ -1001,7 +1084,7 @@ def Bucket.Insts.CoreCmpPartialEqBucket.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::Bucket> for vf_engine::Bucket}]
-    Source: 'src/lib.rs', lines 234:22-234:31 -/
+    Source: 'src/lib.rs', lines 243:22-243:31 -/
 @[reducible]
 impl_def Bucket.Insts.CoreCmpPartialEqBucket : core.cmp.PartialEq Bucket Bucket
   := {
@@ -1010,14 +1093,14 @@ impl_def Bucket.Insts.CoreCmpPartialEqBucket : core.cmp.PartialEq Bucket Bucket
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::Bucket}]
-    Source: 'src/lib.rs', lines 234:22-234:31 -/
+    Source: 'src/lib.rs', lines 243:22-243:31 -/
 @[reducible]
 def Bucket.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq Bucket := {
 }
 
 /-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::Bucket}]
-    Source: 'src/lib.rs', lines 234:33-234:35 -/
+    Source: 'src/lib.rs', lines 243:33-243:35 -/
 @[reducible]
 impl_def Bucket.Insts.CoreCmpEq : core.cmp.Eq Bucket := {
   partialEqInst := Bucket.Insts.CoreCmpPartialEqBucket
@@ -1026,34 +1109,34 @@ impl_def Bucket.Insts.CoreCmpEq : core.cmp.Eq Bucket := {
 }
 
 /-- [vf_engine::Defaults]
-    Source: 'src/lib.rs', lines 243:0-243:36
+    Source: 'src/lib.rs', lines 252:0-252:36
     Visibility: public -/
 @[reducible]
 def Defaults := Array Hydrators 3#usize
 
 /-- [vf_engine::{impl core::clone::Clone for vf_engine::Defaults}::clone]:
-    Source: 'src/lib.rs', lines 242:9-242:14
+    Source: 'src/lib.rs', lines 251:9-251:14
     Visibility: public -/
 def Defaults.Insts.CoreCloneClone.clone
   (self : Defaults) : Result Defaults := do
   ok self
 
 /-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Defaults}]
-    Source: 'src/lib.rs', lines 242:9-242:14 -/
+    Source: 'src/lib.rs', lines 251:9-251:14 -/
 @[reducible]
 def Defaults.Insts.CoreCloneClone : core.clone.Clone Defaults := {
   clone := Defaults.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Defaults}]
-    Source: 'src/lib.rs', lines 242:16-242:20 -/
+    Source: 'src/lib.rs', lines 251:16-251:20 -/
 @[reducible]
 def Defaults.Insts.CoreMarkerCopy : core.marker.Copy Defaults := {
   cloneInst := Defaults.Insts.CoreCloneClone
 }
 
 /-- [vf_engine::{impl core::default::Default for vf_engine::Defaults}::default]:
-    Source: 'src/lib.rs', lines 242:22-242:29
+    Source: 'src/lib.rs', lines 251:22-251:29
     Visibility: public -/
 def Defaults.Insts.CoreDefaultDefault.default : Result Defaults := do
   let a ←
@@ -1062,14 +1145,14 @@ def Defaults.Insts.CoreDefaultDefault.default : Result Defaults := do
   ok a
 
 /-- Trait implementation: [vf_engine::{impl core::default::Default for vf_engine::Defaults}]
-    Source: 'src/lib.rs', lines 242:22-242:29 -/
+    Source: 'src/lib.rs', lines 251:22-251:29 -/
 @[reducible]
 def Defaults.Insts.CoreDefaultDefault : core.default.Default Defaults := {
   default := Defaults.Insts.CoreDefaultDefault.default
 }
 
 /-- [vf_engine::{vf_engine::Defaults}::get]:
-    Source: 'src/lib.rs', lines 246:4-248:5
+    Source: 'src/lib.rs', lines 255:4-257:5
     Visibility: public -/
 def Defaults.get (self : Defaults) (bucket : Bucket) : Result Hydrators := do
   let bucket1 := read_discriminant bucket
@@ -1077,7 +1160,7 @@ def Defaults.get (self : Defaults) (bucket : Bucket) : Result Hydrators := do
   Array.index_usize self i
 
 /-- [vf_engine::{vf_engine::Defaults}::admit]:
-    Source: 'src/lib.rs', lines 250:4-252:5
+    Source: 'src/lib.rs', lines 259:4-261:5
     Visibility: public -/
 def Defaults.admit
   (self : Defaults) (bucket : Bucket) (reads1 : Hydrators) :
@@ -1093,7 +1176,7 @@ def Defaults.admit
   ok a
 
 /-- [vf_engine::{vf_engine::Defaults}::all]:
-    Source: 'src/lib.rs', lines 254:4-256:5
+    Source: 'src/lib.rs', lines 263:4-265:5
     Visibility: public -/
 def Defaults.all (self : Defaults) : Result Hydrators := do
   let h ← Array.index_usize self 0#usize
@@ -1102,8 +1185,251 @@ def Defaults.all (self : Defaults) : Result Hydrators := do
   let h3 ← Array.index_usize self 2#usize
   Hydrators.union h2 h3
 
+/-- [vf_engine::Experiment]
+    Source: 'src/lib.rs', lines 271:0-271:31
+    Visibility: public -/
+@[reducible]
+def Experiment := Std.U32
+
+/-- [vf_engine::{impl core::clone::Clone for vf_engine::Experiment}::clone]:
+    Source: 'src/lib.rs', lines 270:9-270:14
+    Visibility: public -/
+def Experiment.Insts.CoreCloneClone.clone
+  (self : Experiment) : Result Experiment := do
+  ok self
+
+/-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Experiment}]
+    Source: 'src/lib.rs', lines 270:9-270:14 -/
+@[reducible]
+def Experiment.Insts.CoreCloneClone : core.clone.Clone Experiment := {
+  clone := Experiment.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Experiment}]
+    Source: 'src/lib.rs', lines 270:16-270:20 -/
+@[reducible]
+def Experiment.Insts.CoreMarkerCopy : core.marker.Copy Experiment := {
+  cloneInst := Experiment.Insts.CoreCloneClone
+}
+
+/-- [vf_engine::{impl core::cmp::PartialEq<vf_engine::Experiment> for vf_engine::Experiment}::eq]:
+    Source: 'src/lib.rs', lines 270:22-270:31
+    Visibility: public -/
+def Experiment.Insts.CoreCmpPartialEqExperiment.eq
+  (self : Experiment) (other : Experiment) : Result Bool := do
+  ok (self = other)
+
+/-- Trait implementation: [vf_engine::{impl core::cmp::PartialEq<vf_engine::Experiment> for vf_engine::Experiment}]
+    Source: 'src/lib.rs', lines 270:22-270:31 -/
+@[reducible]
+impl_def Experiment.Insts.CoreCmpPartialEqExperiment : core.cmp.PartialEq
+  Experiment Experiment := {
+  eq := Experiment.Insts.CoreCmpPartialEqExperiment.eq
+  ne := core.cmp.PartialEq.ne.trait_default
+    Experiment.Insts.CoreCmpPartialEqExperiment
+}
+
+/-- Trait implementation: [vf_engine::{impl core::marker::StructuralPartialEq for vf_engine::Experiment}]
+    Source: 'src/lib.rs', lines 270:22-270:31 -/
+@[reducible]
+def Experiment.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq Experiment := {
+}
+
+/-- [vf_engine::{impl core::cmp::Eq for vf_engine::Experiment}::assert_fields_are_eq]:
+    Source: 'src/lib.rs', lines 270:33-270:35
+    Visibility: public -/
+def Experiment.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : Experiment) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [vf_engine::{impl core::cmp::Eq for vf_engine::Experiment}]
+    Source: 'src/lib.rs', lines 270:33-270:35 -/
+@[reducible]
+def Experiment.Insts.CoreCmpEq : core.cmp.Eq Experiment := {
+  partialEqInst := Experiment.Insts.CoreCmpPartialEqExperiment
+  assert_fields_are_eq := Experiment.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [vf_engine::Experiments]
+    Source: 'src/lib.rs', lines 277:0-280:1
+    Visibility: public -/
+structure Experiments where
+  on : alloc.vec.Vec Experiment
+  exposed : alloc.vec.Vec Experiment
+
+/-- [vf_engine::{vf_engine::Experiments}::applies]: loop body 0:
+    Source: 'src/lib.rs', lines 286:8-291:9
+    Visibility: public -/
+@[rust_loop_body]
+def Experiments.applies_loop.body
+  (self : Experiments) (experiment : Experiment) (found : Bool) (i : Std.Usize)
+  :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  let i1 := alloc.vec.Vec.len self.on
+  if i < i1
+  then
+    let e ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Experiment)
+        self.on i
+    let b ← Experiment.Insts.CoreCmpPartialEqExperiment.eq e experiment
+    let found1 ← if b
+                   then ok true
+                   else ok found
+    let i2 ← i + 1#usize
+    ok (cont (found1, i2))
+  else ok (done found)
+
+/-- [vf_engine::{vf_engine::Experiments}::applies]: loop 0:
+    Source: 'src/lib.rs', lines 286:8-291:9
+    Visibility: public -/
+@[rust_loop]
+def Experiments.applies_loop
+  (self : Experiments) (experiment : Experiment) (found : Bool) (i : Std.Usize)
+  :
+  Result Bool
+  := do
+  loop
+    (fun (found1, i1) => Experiments.applies_loop.body self experiment found1
+      i1)
+    (found, i)
+
+/-- [vf_engine::{vf_engine::Experiments}::applies]:
+    Source: 'src/lib.rs', lines 283:4-293:5
+    Visibility: public -/
+@[reducible]
+def Experiments.applies
+  (self : Experiments) (experiment : Experiment) : Result Bool := do
+  Experiments.applies_loop self experiment false 0#usize
+
+/-- [vf_engine::{vf_engine::Experiments}::expose]:
+    Source: 'src/lib.rs', lines 295:4-297:5
+    Visibility: public -/
+def Experiments.expose
+  (self : Experiments) (experiment : Experiment) : Result Experiments := do
+  let v ← alloc.vec.Vec.push self.exposed experiment
+  ok { self with exposed := v }
+
+/-- Trait declaration: [vf_engine::Observer]
+    Source: 'src/lib.rs', lines 301:0-305:1
+    Visibility: public -/
+structure Observer (Self : Type _) where
+  TOTAL : Result Bool
+  row : Self → Name → Truth → Effect → ActionKind → Hydrators →
+    Option (Option Contribution) → Result Self
+
+/-- [vf_engine::NoTrace]
+    Source: 'src/lib.rs', lines 308:0-308:19
+    Visibility: public -/
+@[reducible]
+def NoTrace := Unit
+
+/-- [vf_engine::{impl vf_engine::Observer for vf_engine::NoTrace}::row]:
+    Source: 'src/lib.rs', lines 312:4-313:46
+    Visibility: public -/
+def NoTrace.Insts.Vf_engineObserver.row
+  (self : NoTrace) (n : Name) (t : Truth) (e : Effect) (ak : ActionKind)
+  (h : Hydrators) (o : Option (Option Contribution)) :
+  Result NoTrace
+  := do
+  ok self
+
+/-- [vf_engine::{impl vf_engine::Observer for vf_engine::NoTrace}::TOTAL]
+    Source: 'src/lib.rs', lines 311:4-311:30
+    Visibility: public -/
+@[global_simps, irreducible]
+def NoTrace.Insts.Vf_engineObserver.TOTAL : Bool := false
+
+/-- Trait implementation: [vf_engine::{impl vf_engine::Observer for vf_engine::NoTrace}]
+    Source: 'src/lib.rs', lines 310:0-314:1 -/
+@[reducible]
+def NoTrace.Insts.Vf_engineObserver : Observer NoTrace := {
+  TOTAL := ok NoTrace.Insts.Vf_engineObserver.TOTAL
+  row := NoTrace.Insts.Vf_engineObserver.row
+}
+
+/-- [vf_engine::Rule]
+    Source: 'src/lib.rs', lines 321:0-326:1
+    Visibility: public -/
+structure Rule where
+  id : RuleId
+  kind : ActionKind
+  truth : Truth
+  complete : Option Contribution
+
+/-- [vf_engine::{impl core::clone::Clone for vf_engine::Rule}::clone]:
+    Source: 'src/lib.rs', lines 320:9-320:14
+    Visibility: public -/
+def Rule.Insts.CoreCloneClone.clone (self : Rule) : Result Rule := do
+  ok self
+
+/-- Trait implementation: [vf_engine::{impl core::clone::Clone for vf_engine::Rule}]
+    Source: 'src/lib.rs', lines 320:9-320:14 -/
+@[reducible]
+def Rule.Insts.CoreCloneClone : core.clone.Clone Rule := {
+  clone := Rule.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [vf_engine::{impl core::marker::Copy for vf_engine::Rule}]
+    Source: 'src/lib.rs', lines 320:16-320:20 -/
+@[reducible]
+def Rule.Insts.CoreMarkerCopy : core.marker.Copy Rule := {
+  cloneInst := Rule.Insts.CoreCloneClone
+}
+
+/-- [vf_engine::completes]:
+    Source: 'src/lib.rs', lines 332:0-334:1 -/
+def completes
+  (total : Bool) (truth : Truth) (after : Bool) (kind : ActionKind)
+  (filled : Filled) :
+  Result Bool
+  := do
+  let b ← Truth.resolves_true truth
+  if b
+  then
+    if total
+    then ok true
+    else
+      if after
+      then ok false
+      else
+        let o ← ActionKind.kept_by kind filled
+        ok (core.option.Option.is_none o)
+  else ok false
+
+/-- [vf_engine::skipped]:
+    Source: 'src/lib.rs', lines 338:0-343:1 -/
+def skipped
+  (experiment : Option Experiment) (experiments : Experiments) :
+  Result Bool
+  := do
+  match experiment with
+  | none => ok false
+  | some experiment1 =>
+    let b ← Experiments.applies experiments experiment1
+    ok (¬ b)
+
+/-- [vf_engine::Decision]
+    Source: 'src/lib.rs', lines 545:0-550:1
+    Visibility: public -/
+structure Decision where
+  label_interstitial : Option (Decided LabelInterstitial)
+  media : Option (Decided MediaRestriction)
+  engagement : Option (Decided LimitedEngagement)
+  defaults : Defaults
+
+/-- [vf_engine::{vf_engine::Decision}::filled]:
+    Source: 'src/lib.rs', lines 553:4-559:5
+    Visibility: public -/
+def Decision.filled (self : Decision) : Result Filled := do
+  let b := core.option.Option.is_some self.label_interstitial
+  let b1 := core.option.Option.is_some self.media
+  let b2 := core.option.Option.is_some self.engagement
+  ok { label_interstitial := b, media := b1, engagement := b2 }
+
 /-- [vf_engine::reads]:
-    Source: 'src/lib.rs', lines 262:0-267:1 -/
+    Source: 'src/lib.rs', lines 538:0-543:1 -/
 def reads
   (truth : Truth) (kind : ActionKind) (filled : Filled) :
   Result Hydrators
@@ -1117,29 +1443,11 @@ def reads
     then ok failed
     else Hydrators.empty
 
-/-- [vf_engine::Decision]
-    Source: 'src/lib.rs', lines 269:0-274:1
-    Visibility: public -/
-structure Decision where
-  label_interstitial : Option (Decided LabelInterstitial)
-  media : Option (Decided MediaRestriction)
-  engagement : Option (Decided LimitedEngagement)
-  defaults : Defaults
-
-/-- [vf_engine::{vf_engine::Decision}::filled]:
-    Source: 'src/lib.rs', lines 277:4-283:5
-    Visibility: public -/
-def Decision.filled (self : Decision) : Result Filled := do
-  let b := core.option.Option.is_some self.label_interstitial
-  let b1 := core.option.Option.is_some self.media
-  let b2 := core.option.Option.is_some self.engagement
-  ok { label_interstitial := b, media := b1, engagement := b2 }
-
 /-- [vf_engine::{vf_engine::Decision}::step]:
-    Source: 'src/lib.rs', lines 285:4-345:5
+    Source: 'src/lib.rs', lines 561:4-621:5
     Visibility: public -/
 def Decision.step
-  (self : Decision) (id : RuleId) («by» : Str) (kind : ActionKind)
+  (self : Decision) (id : RuleId) («by» : Name) (kind : ActionKind)
   (truth : Truth) (contribution : Option Contribution) :
   Result (((Option Verdict) × Effect × Hydrators) × Decision)
   := do
@@ -1175,22 +1483,24 @@ def Decision.step
                   engagement := (some { value := le, id, «by» }),
                   defaults := d
               })
-          | some d1 =>
-            let (b2, le) ← LimitedEngagement.add d1.value reason
+          | some limit =>
+            let (b2, le) ← LimitedEngagement.add limit.value reason
             if b2
             then
               ok ((none, Effect.AddedEngagementReason, reads1),
                 {
                   self
                     with
-                    engagement := (some { d1 with value := le }), defaults := d
+                    engagement := (some { limit with value := le }),
+                    defaults := d
                 })
             else
               ok ((none, Effect.DuplicateEngagementReason, reads1),
                 {
                   self
                     with
-                    engagement := (some { d1 with value := le }), defaults := d
+                    engagement := (some { limit with value := le }),
+                    defaults := d
                 })
         | Contribution.Notice value =>
           ok ((some (Verdict.Fosnr { value, id, «by» }), Effect.Decided,
@@ -1206,8 +1516,321 @@ def Decision.step
     | some effect => ok ((none, effect, reads1), { self with defaults := d })
   else ok ((none, Effect.DidNotApply, reads1), { self with defaults := d })
 
+/-- [vf_engine::clone_option]:
+    Source: 'src/lib.rs', lines 380:0-385:1 -/
+def clone_option
+  {T : Type _} (corecloneCloneInst : core.clone.Clone T) (o : Option T) :
+  Result (Option T)
+  := do
+  match o with
+  | none => ok none
+  | some v => let t ← corecloneCloneInst.clone v
+              ok (some t)
+
+/-- [vf_engine::{vf_engine::Decision}::clone]:
+    Source: 'src/lib.rs', lines 388:4-395:5
+    Visibility: public -/
+def Decision.clone (self : Decision) : Result Decision := do
+  let o ←
+    clone_option (Decided.Insts.CoreCloneClone
+      LabelInterstitial.Insts.CoreCloneClone) self.label_interstitial
+  let o1 ←
+    clone_option (Decided.Insts.CoreCloneClone
+      MediaRestriction.Insts.CoreCloneClone) self.media
+  let o2 ←
+    clone_option (Decided.Insts.CoreCloneClone
+      LimitedEngagement.Insts.CoreCloneClone) self.engagement
+  ok { self with label_interstitial := o, media := o1, engagement := o2 }
+
+/-- [vf_engine::step_on]:
+    Source: 'src/lib.rs', lines 349:0-364:1 -/
+def step_on
+  (decision : Decision) (skipped1 : Bool) (id : RuleId) («by» : Name)
+  (kind : ActionKind) (truth : Truth) (contribution : Option Contribution) :
+  Result (((Option Verdict) × Effect × Hydrators) × Decision)
+  := do
+  if skipped1
+  then
+    let discarded ← Decision.clone decision
+    let (t, _) ← Decision.step discarded id «by» kind truth contribution
+    ok (t, decision)
+  else Decision.step decision id «by» kind truth contribution
+
+/-- [vf_engine::completed_if::{closure}]
+    Source: 'src/lib.rs', lines 368:14-368:25 -/
+@[reducible]
+def completed_if.closure := Option Contribution
+
+/-- [vf_engine::completed_if::{impl core::ops::function::FnOnce<(), core::option::Option<vf_engine::Contribution>> for vf_engine::completed_if::{closure}<'_0>}::call_once]:
+    Source: 'src/lib.rs', lines 368:14-368:25 -/
+def
+  completed_if.closure.Insts.CoreOpsFunctionFnOnceTupleOptionContribution.call_once
+  (c : completed_if.closure) (_ : Unit) : Result (Option Contribution) := do
+  ok c
+
+/-- Trait implementation: [vf_engine::completed_if::{impl core::ops::function::FnOnce<(), core::option::Option<vf_engine::Contribution>> for vf_engine::completed_if::{closure}<'_0>}]
+    Source: 'src/lib.rs', lines 368:14-368:25 -/
+@[reducible]
+def completed_if.closure.Insts.CoreOpsFunctionFnOnceTupleOptionContribution :
+  core.ops.function.FnOnce completed_if.closure Unit (Option Contribution) := {
+  call_once :=
+    completed_if.closure.Insts.CoreOpsFunctionFnOnceTupleOptionContribution.call_once
+}
+
+/-- [vf_engine::completed_if]:
+    Source: 'src/lib.rs', lines 367:0-369:1 -/
+def completed_if
+  (cond : Bool) (complete : Option Contribution) :
+  Result (Option (Option Contribution))
+  := do
+  core.bool.Bool.then
+    completed_if.closure.Insts.CoreOpsFunctionFnOnceTupleOptionContribution
+    cond complete
+
+/-- [vf_engine::is_false]:
+    Source: 'src/lib.rs', lines 371:0-376:1 -/
+def is_false (truth : Truth) : Result Bool := do
+  match truth with
+  | Truth.True => ok false
+  | Truth.False => ok true
+  | Truth.Unknown _ _ => ok false
+
+/-- [vf_engine::Folded]
+    Source: 'src/lib.rs', lines 398:0-401:1
+    Visibility: public -/
+structure Folded where
+  decision : Decision
+  terminal : Option Verdict
+
+/-- [vf_engine::skipped_effect]:
+    Source: 'src/lib.rs', lines 477:0-479:1 -/
+def skipped_effect (exposes1 : Bool) (effect : Effect) : Result Effect := do
+  if exposes1
+  then ok Effect.SkippedByExperiment
+  else ok effect
+
+/-- [vf_engine::settle]:
+    Source: 'src/lib.rs', lines 482:0-500:1 -/
+def settle
+  (skipped1 : Bool) (exposes1 : Bool) (effect : Effect) (admitted : Hydrators)
+  (selected : Option Verdict) (terminal : Option Verdict) :
+  Result ((Effect × Hydrators) × (Option Verdict))
+  := do
+  if skipped1
+  then
+    let e ← skipped_effect exposes1 effect
+    let h ← Hydrators.empty
+    ok ((e, h), terminal)
+  else
+    match selected with
+    | none => ok ((effect, admitted), terminal)
+    | some _ => ok ((effect, admitted), selected)
+
+/-- [vf_engine::expose_if]:
+    Source: 'src/lib.rs', lines 465:0-474:1 -/
+def expose_if
+  (experiments : Experiments) (experiment : Option Experiment)
+  (exposes1 : Bool) :
+  Result Experiments
+  := do
+  match experiment with
+  | none => ok experiments
+  | some experiment1 =>
+    if exposes1
+    then Experiments.expose experiments experiment1
+    else ok experiments
+
+/-- [vf_engine::exposes]:
+    Source: 'src/lib.rs', lines 459:0-461:1 -/
+def exposes (effect : Effect) (admitted : Hydrators) : Result Bool := do
+  let b ← Effect.changes_verdict effect
+  if b
+  then ok true
+  else let b1 ← Hydrators.is_empty admitted
+       ok (¬ b1)
+
+/-- [vf_engine::flatten]:
+    Source: 'src/lib.rs', lines 451:0-456:1 -/
+def flatten
+  (completed : Option (Option Contribution)) :
+  Result (Option Contribution)
+  := do
+  match completed with
+  | none => ok none
+  | some contribution => ok contribution
+
+/-- [vf_engine::advance]:
+    Source: 'src/lib.rs', lines 504:0-526:1 -/
+def advance
+  (after : Bool) (completed : Option (Option Contribution)) («by» : Name)
+  (rule : Rule) (experiment : Option Experiment) (experiments : Experiments)
+  (decision : Decision) (terminal : Option Verdict) :
+  Result ((Effect × Hydrators) × Experiments × Decision × (Option Verdict))
+  := do
+  if after
+  then
+    let h ← Hydrators.empty
+    ok ((Effect.AfterTerminal, h), experiments, decision, terminal)
+  else
+    let contribution ← flatten completed
+    let skipped1 ← skipped experiment experiments
+    let ((selected, effect, admitted), decision1) ←
+      step_on decision skipped1 rule.id «by» rule.kind rule.truth
+        contribution
+    let exposes1 ← exposes effect admitted
+    let experiments1 ← expose_if experiments experiment exposes1
+    let (p, terminal1) ←
+      settle skipped1 exposes1 effect admitted selected terminal
+    ok (p, experiments1, decision1, terminal1)
+
+/-- [vf_engine::diagnostic_of]:
+    Source: 'src/lib.rs', lines 446:0-448:1 -/
+def diagnostic_of
+  (total : Bool) (completed : Option (Option Contribution)) :
+  Result (Option (Option Contribution))
+  := do
+  if total
+  then ok completed
+  else ok none
+
+/-- [vf_engine::fold_from]: loop body 0:
+    Source: 'src/lib.rs', lines 1:0-441:5
+    Visibility: public -/
+@[rust_loop_body]
+def fold_from_loop.body
+  {O : Type _} (ObserverInst : Observer O)
+  (rules : Slice (Name × Rule × (Option Experiment)))
+  (experiments : Experiments) (observer : O) (decision : Decision)
+  (terminal : Option Verdict) (i : Std.Usize) :
+  Result (ControlFlow (Experiments × O × Decision × (Option Verdict) ×
+    Std.Usize) (Experiments × O × Decision × (Option Verdict)))
+  := do
+  let i1 := Slice.len rules
+  if i < i1
+  then
+    let t ← Slice.index_usize rules i
+    let («by», _, _) := t
+    let (_, rule, _) := t
+    let (_, _, experiment) := t
+    let i2 ← i + 1#usize
+    let after := core.option.Option.is_some terminal
+    if after
+    then
+      let b ← ObserverInst.TOTAL
+      if b
+      then
+        if b
+        then
+          let f ← Decision.filled decision
+          let b1 ← completes b rule.truth after rule.kind f
+          let completed ← completed_if b1 rule.complete
+          let diagnostic ← diagnostic_of b completed
+          let ((effect, defaults_admitted), experiments1, decision1, terminal1)
+            ←
+            advance after completed «by» rule experiment experiments decision
+              terminal
+          let observer1 ←
+            ObserverInst.row observer «by» rule.truth effect rule.kind
+              defaults_admitted diagnostic
+          ok (cont (experiments1, observer1, decision1, terminal1, i2))
+        else
+          let b1 ← is_false rule.truth
+          if b1
+          then ok (cont (experiments, observer, decision, terminal, i2))
+          else
+            let f ← Decision.filled decision
+            let b2 ← completes b rule.truth after rule.kind f
+            let completed ← completed_if b2 rule.complete
+            let diagnostic ← diagnostic_of b completed
+            let ((effect, defaults_admitted), experiments1, decision1,
+              terminal1) ←
+              advance after completed «by» rule experiment experiments
+                decision terminal
+            let observer1 ←
+              ObserverInst.row observer «by» rule.truth effect rule.kind
+                defaults_admitted diagnostic
+            ok (cont (experiments1, observer1, decision1, terminal1, i2))
+      else ok (done (experiments, observer, decision, terminal))
+    else
+      let b ← ObserverInst.TOTAL
+      if b
+      then
+        let f ← Decision.filled decision
+        let b1 ← completes b rule.truth after rule.kind f
+        let completed ← completed_if b1 rule.complete
+        let diagnostic ← diagnostic_of b completed
+        let ((effect, defaults_admitted), experiments1, decision1, terminal1)
+          ←
+          advance after completed «by» rule experiment experiments decision
+            terminal
+        let observer1 ←
+          ObserverInst.row observer «by» rule.truth effect rule.kind
+            defaults_admitted diagnostic
+        ok (cont (experiments1, observer1, decision1, terminal1, i2))
+      else
+        let b1 ← is_false rule.truth
+        if b1
+        then ok (cont (experiments, observer, decision, terminal, i2))
+        else
+          let f ← Decision.filled decision
+          let b2 ← completes b rule.truth after rule.kind f
+          let completed ← completed_if b2 rule.complete
+          let diagnostic ← diagnostic_of b completed
+          let ((effect, defaults_admitted), experiments1, decision1, terminal1)
+            ←
+            advance after completed «by» rule experiment experiments decision
+              terminal
+          let observer1 ←
+            ObserverInst.row observer «by» rule.truth effect rule.kind
+              defaults_admitted diagnostic
+          ok (cont (experiments1, observer1, decision1, terminal1, i2))
+  else ok (done (experiments, observer, decision, terminal))
+
+/-- [vf_engine::fold_from]: loop 0:
+    Source: 'src/lib.rs', lines 1:0-441:5
+    Visibility: public -/
+@[rust_loop]
+def fold_from_loop
+  {O : Type _} (ObserverInst : Observer O)
+  (rules : Slice (Name × Rule × (Option Experiment)))
+  (experiments : Experiments) (observer : O) (decision : Decision)
+  (terminal : Option Verdict) (i : Std.Usize) :
+  Result (Experiments × O × Decision × (Option Verdict))
+  := do
+  loop
+    (fun (experiments1, observer1, decision1, terminal1, i1) =>
+      fold_from_loop.body ObserverInst rules experiments1 observer1 decision1
+      terminal1 i1)
+    (experiments, observer, decision, terminal, i)
+
+/-- [vf_engine::fold_from]:
+    Source: 'src/lib.rs', lines 407:0-443:1
+    Visibility: public -/
+def fold_from
+  {O : Type _} (ObserverInst : Observer O)
+  (rules : Slice (Name × Rule × (Option Experiment)))
+  (experiments : Experiments) (observer : O) (f : Folded) :
+  Result (Folded × Experiments × O)
+  := do
+  let (experiments1, observer1, decision, terminal) ←
+    fold_from_loop ObserverInst rules experiments observer f.decision
+      f.terminal 0#usize
+  ok ({ decision, terminal }, experiments1, observer1)
+
+/-- [vf_engine::fold_fast]:
+    Source: 'src/lib.rs', lines 529:0-535:1
+    Visibility: public -/
+def fold_fast
+  (rules : Slice (Name × Rule × (Option Experiment)))
+  (experiments : Experiments) (start : Folded) :
+  Result (Folded × Experiments)
+  := do
+  let (f, experiments1, _) ←
+    fold_from NoTrace.Insts.Vf_engineObserver rules experiments () start
+  ok (f, experiments1)
+
 /-- [vf_engine::{vf_engine::Decision}::finish]:
-    Source: 'src/lib.rs', lines 347:4-353:5
+    Source: 'src/lib.rs', lines 623:4-629:5
     Visibility: public -/
 def Decision.finish (self : Decision) : Result Verdict := do
   ok (Verdict.Shown self.label_interstitial self.media self.engagement)
