@@ -14,6 +14,7 @@ turns those promises into theorems about the published code and proves them.
 | The "why was this hidden" explanation reflects the real decision. X checks this with randomized tests (`proptest/why_differential.rs`). | `why_agrees`: for every rule list, context and experiment assignment, the tracing evaluation behind the explanation returns exactly the evaluation serving uses, with the same verdict, the same fail-open report and the same completeness. | [`Visibility/Why.lean`](XFormalize/Visibility/Why.lean) |
 | Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, a recommended post gets exactly the verdict it would get in your follow feed, or is withheld by a drop rule. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean) |
 | (Not stated by X. The code fails open: a post can be shown even when data it needed failed to load.) | `failOpenReported`: when a post is shown, the reported fail-open defaults are exactly the data sources whose failure some rule papered over. Every fallback is reported. | [`Visibility/FailOpen.lean`](XFormalize/Visibility/FailOpen.lean) |
+| "Whether a post can be shown at all is decided separately, by visibility-filtering." | **Not when the check itself fails.** `failed_lookup_survives`: a post whose visibility lookup returned an error is never removed by the feed's visibility filters. `outage_keeps_everything`: if every call to visibility-filtering fails (service down, deadline passed), the visibility stage removes nothing. By contrast, `unanswered_post_removed`: a post the service *answers around* is marked `NotEvaluated` and dropped. | [`HomeMixer/VfStage.lean`](XFormalize/HomeMixer/VfStage.lean) |
 | "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | `candidate_isolation`: any stack of layers whose masks allow at most "history, plus yourself" isolates each candidate. `candidateSet_breaks_isolation`: the mask of the `candidate_set_attention` option added on Dec 3, 2026 (off by default) does not. | [`Isolation/`](XFormalize/Isolation/) |
 
 The isolation result covers the mask logic, not yet the production GPU kernels.
@@ -27,6 +28,22 @@ proves the extracted code never fails and computes exactly what the
 hand-written `Decision.step` does. See "The Aeneas check" below.
 
 ## Things the proofs surfaced
+
+- **A failed visibility check lets the post through.** Per the published code,
+  when the RPC to visibility-filtering fails or times out, every post in that
+  batch gets an error (`visibility-filtering-client/vf_client.rs:486-492`).
+  The hydrator turns it into a hydration error
+  (`home-mixer/candidate_hydrators/vf_candidate_hydrator.rs:119-120`), the
+  pipeline drops hydration errors silently (`candidate-pipeline/hydrator.rs:60-65`),
+  and `VFFilter` removes a post only when it *has* a drop action
+  (`home-mixer/filters/vf_filter.rs:16`). Blocks, mutes and other earlier
+  filters still apply; NSFW, spam, legal-takedown and out-of-network rules do
+  not. The For You and Following feeds behave identically
+  (`hydrateFollowing_eq_hydrate`). The fail-closed path exists, used only for
+  partial answers (`chunk_results`, whose tests are named `…_fails_closed`).
+  Caveat: retries live in the unpublished `xai_x_rpc` library, and production
+  may have safeguards outside this repository. The claim is about the published
+  code.
 
 - **The engine fails open, and reports it.** A partial evaluation (a
   must-have data source failed) yields its verdict exactly as a complete one
@@ -73,6 +90,9 @@ transcriptions rather than one definition with itself.
 - **Attention masks are exact** (isolation only). A masked key contributes
   nothing. In floating point, masked logits (`-1e30` or `-inf`) underflow to
   weight exactly 0. Over the reals the weight would only be tiny.
+- **Fresh candidates** (fail-open theorems only). A post's visibility fields
+  are empty when it reaches post-selection hydration: they default to `None`,
+  and only the two VF hydrators write them.
 - **Not modeled:** metrics, `debug_assert!`s, hydration itself, and the
   production attention kernels (`phoenix/xrex/cutedsl/`).
 
@@ -130,6 +150,8 @@ XFormalize/Visibility/
   Spec.lean             named rules, executable extension check, soundness
   Tables.lean           generated: every PostRules level in levels.rs
   Levels.lean           the claim for TIMELINE_HOME / TIMELINE_HOME_RECOMMENDATIONS
+XFormalize/HomeMixer/
+  VfStage.lean          what happens to a post when the visibility check fails
 XFormalize/Isolation/
   Attention.lean        noninterference for masked attention stacks
   CandidateSet.lean     counterexample for candidate_set_attention
