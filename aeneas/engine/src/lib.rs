@@ -1,11 +1,14 @@
 //! The core of xai-org/x-algorithm's visibility rule engine, at c0101e4, cut
 //! down to what Aeneas extracts. Sources:
 //!   visibility-filtering/rules/action_kind.rs  (ActionKind, Filled, Effect, Bucket, Defaults)
-//!   visibility-filtering/rules/engine.rs:120-198  (Folded, fold_from)
+//!   visibility-filtering/rules/engine.rs:120-232  (Folded, fold_from, finish)
+//!   visibility-filtering/rules/engine.rs:378-404  (PostPolicy::fold_post)
+//!   visibility-filtering/hydration/hydrator.rs:774-780  (must_have, has_must_have)
 //!   visibility-filtering/rules/engine.rs:232-320  (Decision, step, finish)
 //!   visibility-filtering/rules/rule_spec/observed.rs:46-70  (Observer, NoTrace)
 //!   visibility-filtering/rules/rule_spec.rs:514-524  (Truth, resolves_true)
-//!   visibility-filtering/models/verdict.rs:140,198-222  (Decided, LimitedEngagement)
+//!   visibility-filtering/models/verdict.rs:40-47,140-158,198-222,364-373
+//!     (Notice::kind, Withholding::kind, Decided, LimitedEngagement, Evaluation)
 //!
 //! Function bodies are copied verbatim except where marked REWRITE. Payload
 //! types (drop reasons, notices, ...) and rule names are stand-ins: the Lean
@@ -28,21 +31,64 @@ impl Hydrators {
     pub const fn is_empty(self) -> bool {
         self.0 == 0
     }
+    pub const fn intersection(self, other: Self) -> Self {
+        Self(self.0 & other.0)
+    }
+
+    pub(crate) const fn must_have(self) -> Self {
+        self.intersection(MUST_HAVE)
+    }
+
+    pub(crate) const fn has_must_have(self) -> bool {
+        !self.must_have().is_empty()
+    }
 }
+
+/// `MUST_HAVE` (hydrator.rs:744-754): the hydrators that are not best-effort.
+/// Upstream computes it from the hydrator list; the proofs never inspect it.
+pub const MUST_HAVE: Hydrators = Hydrators(0x0000_0000_ffff_ffff);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct RuleId(pub u32);
 
-/// A rule's `Name` name. Names are only copied into verdicts, never
-/// inspected, and Aeneas cannot extract a `Name` inside a borrowed
+/// A rule's `&'static str` name. Names are only copied into verdicts, never
+/// inspected, and Aeneas cannot extract a `&'static str` inside a borrowed
 /// slice, so they are an opaque `Copy` stand-in.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Name(pub u32);
 
+/// `Withholding` with its two variants, so `kind` can be copied; the reasons
+/// themselves are stand-ins.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct Withholding(pub u32);
+pub enum Withholding {
+    Drop(u32),
+    Tombstone(u32),
+}
+
+impl Withholding {
+    pub(crate) const fn kind(&self) -> ActionKind {
+        match self {
+            Self::Drop(_) => ActionKind::Drop,
+            Self::Tombstone(_) => ActionKind::Tombstone,
+        }
+    }
+}
+
+/// `Notice` with its two variants (`Appealable` is a struct variant upstream).
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct Notice(pub u32);
+pub enum Notice {
+    SoftIntervention(u32),
+    Appealable(u32),
+}
+
+impl Notice {
+    pub(crate) const fn kind(&self) -> ActionKind {
+        match self {
+            Self::SoftIntervention(_) => ActionKind::SoftIntervention,
+            Self::Appealable(_) => ActionKind::Appealable,
+        }
+    }
+}
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct LabelInterstitial(pub u32);
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -260,6 +306,28 @@ impl Defaults {
         self.0[bucket as usize] = self.0[bucket as usize].union(reads);
     }
 
+    pub fn relied_on_by(self, verdict: &Verdict) -> Self {
+        let keep = match verdict {
+            Verdict::Withheld(decided) => decided.value.kind().bucket(),
+            Verdict::Fosnr(decided) => decided.value.kind().bucket(),
+            Verdict::Shown { .. } => return self,
+        };
+        let mut retained = Self::default();
+        // REWRITE: `for bucket in [Bucket::Withholding, Bucket::Media, Bucket::Engagement]`,
+        // iterated by index; `bucket <= keep` compares discriminants, as the
+        // derived `PartialOrd` does.
+        let buckets = [Bucket::Withholding, Bucket::Media, Bucket::Engagement];
+        let mut i = 0;
+        while i < 3 {
+            let bucket = buckets[i];
+            if bucket as u8 <= keep as u8 {
+                retained.admit(bucket, self.get(bucket));
+            }
+            i += 1;
+        }
+        retained
+    }
+
     pub fn all(self) -> Hydrators {
         self.0[0].union(self.0[1]).union(self.0[2])
     }
@@ -302,6 +370,7 @@ pub trait Observer {
     const TOTAL: bool;
     fn row(&mut self, by: Name, truth: Truth, effect: Effect, kind: ActionKind,
            defaults_admitted: Hydrators, diagnostic: Option<Option<Contribution>>);
+    fn retained(&mut self, defaults: Defaults);
 }
 
 /// `observed::NoTrace` (observed.rs:46-70): the observer serving uses.
@@ -311,6 +380,7 @@ impl Observer for NoTrace {
     const TOTAL: bool = false;
     fn row(&mut self, _: Name, _: Truth, _: Effect, _: ActionKind, _: Hydrators,
            _: Option<Option<Contribution>>) {}
+    fn retained(&mut self, _: Defaults) {}
 }
 
 /// A wired rule, with its evaluation in this request precomputed: `truth` is
@@ -398,6 +468,17 @@ impl Decision {
 pub struct Folded {
     pub decision: Decision,
     pub terminal: Option<Verdict>,
+}
+
+/// `#[derive(Default)]` for `Folded`, expanded by hand: Aeneas has no model of
+/// `Option::default`.
+impl Default for Folded {
+    fn default() -> Self {
+        Folded {
+            decision: Decision::default(),
+            terminal: None,
+        }
+    }
 }
 
 /// `fold_from` (engine.rs:126-198). REWRITE: Aeneas cannot merge branches
@@ -534,6 +615,74 @@ pub fn fold_fast(
     fold_from(rules, experiments, &mut NoTrace, start)
 }
 
+pub enum Evaluation {
+    Complete {
+        verdict: Verdict,
+        fail_open_defaults: Hydrators,
+    },
+    Partial {
+        verdict: Verdict,
+        fail_open_defaults: Hydrators,
+    },
+}
+
+/// `finish` (engine.rs:200-232). REWRITE: the two `debug_assert!`s are dropped.
+pub fn finish<O: Observer>(
+    Folded { decision, terminal }: Folded,
+    failed: Hydrators,
+    observer: &mut O,
+) -> Evaluation {
+    let admitted = decision.defaults;
+    let verdict = match terminal {
+        Some(verdict) => verdict,
+        None => decision.finish(),
+    };
+    let defaults = admitted.relied_on_by(&verdict);
+    observer.retained(defaults);
+    let fail_open_defaults = defaults.all();
+    if failed.has_must_have() {
+        Evaluation::Partial {
+            verdict,
+            fail_open_defaults,
+        }
+    } else {
+        Evaluation::Complete {
+            verdict,
+            fail_open_defaults,
+        }
+    }
+}
+
+/// `PostPolicy::fold_post` (engine.rs:378-404). The rule lists are the user
+/// and post policies' `rules`, already in `gated` order; `failed` is
+/// `post_ctx.failed()`. REWRITE: the contexts are dropped, since each rule's
+/// truth is precomputed.
+pub fn fold_post<O: Observer>(
+    user: &[(Name, Rule, Option<Experiment>)],
+    post: &[(Name, Rule, Option<Experiment>)],
+    experiments: &mut Experiments,
+    failed: Hydrators,
+    observer: &mut O,
+) -> Evaluation {
+    let user = fold_from(user, experiments, observer, Folded::default());
+    let folded = if user.terminal.is_some() && !O::TOTAL {
+        user
+    } else {
+        fold_from(post, experiments, observer, user)
+    };
+    finish(folded, failed, observer)
+}
+
+/// `fold_post` as serving runs it.
+pub fn fold_post_fast(
+    user: &[(Name, Rule, Option<Experiment>)],
+    post: &[(Name, Rule, Option<Experiment>)],
+    experiments: &mut Experiments,
+    failed: Hydrators,
+) -> Evaluation {
+    fold_post(user, post, experiments, failed, &mut NoTrace)
+}
+
 /// The first statement of `Decision::step` after `filled` (engine.rs:261-264).
 fn reads(truth: Truth, kind: ActionKind, filled: Filled) -> Hydrators {
     match truth {
@@ -547,6 +696,18 @@ pub struct Decision {
     media: Option<Decided<MediaRestriction>>,
     engagement: Option<Decided<LimitedEngagement>>,
     defaults: Defaults,
+}
+
+/// `#[derive(Default)]` for `Decision`, expanded by hand (see `Folded`).
+impl Default for Decision {
+    fn default() -> Self {
+        Decision {
+            label_interstitial: None,
+            media: None,
+            engagement: None,
+            defaults: Defaults::default(),
+        }
+    }
 }
 
 impl Decision {

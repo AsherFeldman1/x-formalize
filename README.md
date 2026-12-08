@@ -20,14 +20,15 @@ turns those promises into theorems about the published code and proves them.
 The isolation result covers the mask logic, not yet the production GPU kernels.
 See "What is assumed".
 
-**The core of the model is checked against the Rust itself.** The serving rule
-fold (`fold_from` under `NoTrace`) and `Decision::step`, the function every
-rule's outcome goes through, are extracted from Rust to Lean by
-[Aeneas](https://github.com/AeneasVerif/aeneas). `step_refines`
-([`Refines.lean`](aeneas/lean/VfEngine/Refines.lean)) and
-`fold_fast_refines_fresh` ([`Fold.lean`](aeneas/lean/VfEngine/Fold.lean))
-prove the extracted code never fails and computes exactly what the
-hand-written `Decision.step` and `foldFast` do. See "The Aeneas check" below.
+**The engine the "only drops" theorem is about is checked against the Rust
+itself.** `PostPolicy::fold_post` as serving runs it (user rules, then post
+rules, then `finish`), with the rule fold, `Decision::step` and
+`relied_on_by` under it, is extracted from Rust to Lean by
+[Aeneas](https://github.com/AeneasVerif/aeneas).
+`fold_post_fast_evaluates` ([`Post.lean`](aeneas/lean/VfEngine/Post.lean))
+proves the extracted code never fails and computes exactly the model's
+`evaluateFast`. The severity sort and condition evaluation are not extracted.
+See "The Aeneas check" below.
 
 ## Things the proofs surfaced
 
@@ -81,12 +82,13 @@ transcriptions rather than one definition with itself.
 ## What is assumed
 
 - **Transcription fidelity.** The Lean definitions are hand transcriptions,
-  each citing its source. The serving fold, `Decision::step`,
-  `Decision::finish` and everything they call (`action_kind.rs`,
+  each citing its source. `fold_post` under `NoTrace` and everything it calls
+  (`fold_from`, `Decision::step`, `finish`, `relied_on_by`, `action_kind.rs`,
   `LimitedEngagement::add`) are additionally checked against an Aeneas
-  extraction. Not yet checked: condition evaluation, the tracing fold, the
-  severity sort, `fold_post`'s user-then-post sequencing, and the top-level
-  `finish` with `relied_on_by`.
+  extraction. Not checked: condition evaluation, the tracing fold behind the
+  "why" tool, and the severity sort in `Policy::gated` (Aeneas has no model of
+  `sort_by_key`; the model uses a stable merge sort, as `sort_by_key` is
+  stable).
 - **Pure context.** Leaf predicates and `action.complete` are functions of the
   request context. A rule shared by two levels sees the same data in both.
 - **Drops complete to withholdings.** `RespectsKinds`: a drop rule always
@@ -103,10 +105,10 @@ transcriptions rather than one definition with itself.
 ## The Aeneas check
 
 [`aeneas/engine/src/lib.rs`](aeneas/engine/src/lib.rs) is a copy of the
-engine's core: `fold_from`, `Decision`, `step`, `finish`, and all of
-`action_kind.rs`. Function bodies are copied verbatim except where marked
-`REWRITE` in the file. The rewrites are Rust-to-Rust, so they can be checked
-against upstream by eye:
+engine's core: `fold_post`, `fold_from`, `finish`, `Decision`, `step`,
+`relied_on_by`, and all of `action_kind.rs`. Function bodies are copied
+verbatim except where marked `REWRITE` in the file. The rewrites are
+Rust-to-Rust, so they can be checked against upstream by eye:
 
 - `Truth::resolves_true`: a `matches!` written as a `match`.
 - `LimitedEngagement::add`: `once(first).chain(rest).any(..)` written as a
@@ -118,9 +120,17 @@ against upstream by eye:
   index instead of with `for`.
 - `discarded.as_mut().unwrap_or(&mut decision)` written as a branch that steps
   a clone or the original.
+- `relied_on_by`'s `for bucket in [..]` iterated by index, comparing
+  discriminants as the derived `PartialOrd` does.
+- `#[derive(Default)]` on `Decision` and `Folded` expanded by hand, and
+  `finish`'s two `debug_assert!`s dropped.
+- `fold_post` takes the two rule lists and `post_ctx.failed()` instead of
+  building contexts, since each rule's truth is an input.
 
-Payload types (drop reasons, notices, …) become `u32` stand-ins, and rule names
-an opaque `Name`. The model treats them as abstract, and the engine only moves
+Payload types (drop reasons, notices, …) become `u32` stand-ins that keep
+their variants, so `Withholding::kind` and `Notice::kind` are copied as is.
+Rule names become an opaque `Name`, and `MUST_HAVE` an arbitrary mask (the
+model leaves `has_must_have` abstract). The model treats them as abstract, and the engine only moves
 them. Each rule's truth and `action.complete(context)` are inputs to the fold
 rather than computed inside it; upstream computes them lazily, which gives the
 same result because both are pure (see "Pure context" above). Experiments are a
@@ -129,7 +139,8 @@ list of the ones that apply plus an exposure log, standing in for
 
 The refinement theorems assume the engagement reasons and the exposure log stay
 shorter than `usize::MAX`, because `Vec::push` fails past that in Rust too.
-From a fresh decision this holds automatically.
+For `fold_post` this means fewer than `usize::MAX` rules in all and no
+exposures recorded before the call.
 
 ```sh
 scripts/extract.sh                  # Rust -> LLBC (Charon) -> Lean (Aeneas)
@@ -177,13 +188,14 @@ aeneas/lean/VfEngine/
   VfEngine.lean         generated by Aeneas from aeneas/engine
   Refines.lean          step_refines: generated step = hand-written step
   Fold.lean             fold_fast_refines: generated serving fold = foldFast
+  Post.lean             fold_post_fast_evaluates: generated fold_post = evaluateFast
 scripts/                upstream fetch, table generator, extraction, rule-action lister
 ```
 
 ## Next
 
-- Extend the Aeneas check to condition evaluation and `fold_post`, so the
-  "only drops" theorem rests on checked code end to end.
+- Extend the Aeneas check to condition evaluation and the tracing fold, which
+  `why_agrees` rests on.
 - Transcribe the production attention kernels' mask logic, to make the
   isolation result unconditional.
 

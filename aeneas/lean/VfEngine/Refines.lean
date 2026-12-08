@@ -26,8 +26,12 @@ abbrev P : Payloads where
   M := vf_engine.MediaRestriction
   R := vf_engine.LimitedEngagementReason
   decR := inferInstanceAs (DecidableEq U32)
-  wKind := fun _ => .drop
-  nKind := fun _ => .appealable
+  wKind := fun
+    | .Drop _ => .drop
+    | .Tombstone _ => .tombstone
+  nKind := fun
+    | .SoftIntervention _ => .softIntervention
+    | .Appealable _ => .appealable
 
 /-! ## Abstraction maps -/
 

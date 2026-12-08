@@ -287,14 +287,16 @@ theorem advance_spec (completed : Option (Option vf_engine.Contribution)) (by_ :
 abbrev NT := vf_engine.NoTrace.Insts.Vf_engineObserver
 
 @[step]
-theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (d : vf_engine.Decision)
-    (t : Option vf_engine.Verdict) (i : Usize) (hi : i.val ≤ rules.length)
+theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (o : vf_engine.NoTrace)
+    (d : vf_engine.Decision) (t : Option vf_engine.Verdict) (i : Usize) (hi : i.val ≤ rules.length)
     (hcap : engLen (absDecision d) + (rules.length - i.val) ≤ Usize.max)
     (hexp : es.exposed.length + (rules.length - i.val) ≤ Usize.max) :
-    vf_engine.fold_from_loop NT rules es () d t i ⦃ r =>
+    vf_engine.fold_from_loop NT rules es o d t i ⦃ r =>
       absState r.1 r.2.2.1 r.2.2.2 =
           foldFast (absApplies es.on.val) ((rules.val.drop i.val).map absRow) (absState es d t) ∧
-        r.1.on = es.on ⦄ := by
+        r.1.on = es.on ∧
+        engLen (absDecision r.2.2.1) ≤ engLen (absDecision d) + (rules.length - i.val) ∧
+        r.1.exposed.length ≤ es.exposed.length + (rules.length - i.val) ⦄ := by
   unfold vf_engine.fold_from_loop
   apply loop.spec_decr_nat
     (fun (p : vf_engine.Experiments × vf_engine.NoTrace × vf_engine.Decision ×
@@ -304,9 +306,12 @@ theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (d : v
       p.1.exposed.length + (rules.length - p.2.2.2.2.val) ≤ Usize.max ∧
       foldFast (absApplies es.on.val) ((rules.val.drop p.2.2.2.2.val).map absRow)
           (absState p.1 p.2.2.1 p.2.2.2.1) =
-        foldFast (absApplies es.on.val) ((rules.val.drop i.val).map absRow) (absState es d t))
-  · rintro ⟨es', o, d', t', j⟩ ⟨hj, hon, hcap', hexp', hinv⟩
-    simp only at hj hon hcap' hexp' hinv
+        foldFast (absApplies es.on.val) ((rules.val.drop i.val).map absRow) (absState es d t) ∧
+      engLen (absDecision p.2.2.1) + (rules.length - p.2.2.2.2.val) ≤
+        engLen (absDecision d) + (rules.length - i.val) ∧
+      p.1.exposed.length + (rules.length - p.2.2.2.2.val) ≤ es.exposed.length + (rules.length - i.val))
+  · rintro ⟨es', o', d', t', j⟩ ⟨hj, hon, hcap', hexp', hinv, hb1, hb2⟩
+    simp only at hj hon hcap' hexp' hinv hb1 hb2
     unfold vf_engine.fold_from_loop.body
     simp only [vf_engine.NoTrace.Insts.Vf_engineObserver.TOTAL, vf_engine.NoTrace.Insts.Vf_engineObserver.row]
     step*
@@ -319,14 +324,14 @@ theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (d : v
       step*
       · rename_i hts
         simp only [absState, Option.isSome_map, hts, ↓reduceIte] at hinv
-        exact ⟨hinv, hon⟩
+        exact ⟨hinv, hon, by omega, by omega⟩
       all_goals
         have hnt : t'.isSome = false := by simpa using ‹¬t'.isSome = true›
         simp only [absState, Option.isSome_map, absRow_truthFast, hnt, Bool.false_eq_true, ↓reduceIte] at hinv
       · rename_i hts
         have hff : absTruth rule.truth = .ff := by simpa [hts] using b1_post
         simp only [hff, ↓reduceIte] at hinv
-        refine ⟨by scalar_tac, hon, by omega, by omega, ?_, by omega⟩
+        refine ⟨by scalar_tac, hon, by omega, by omega, ?_, by omega, by omega, by omega⟩
         simpa [absState, i2_post] using hinv
       · have hA := ‹absState experiments1 decision1 terminal1 = _›
         have hOn := ‹experiments1.on = es'.on›
@@ -335,7 +340,7 @@ theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (d : v
         · exfalso; simp_all
         cases ‹vf_engine.Effect × U64›
         step*
-        refine ⟨by scalar_tac, hOn.trans hon, by omega, by omega, ?_, by omega⟩
+        refine ⟨by scalar_tac, hOn.trans hon, by omega, by omega, ?_, by omega, by omega, by omega⟩
         rw [i2_post, hA]
         show _ = foldFast _ _
           { decision := absDecision d, terminal := Option.map absVerdict t, exposed := absExposed es }
@@ -349,10 +354,26 @@ theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (d : v
         split <;> split <;> simp_all
     · have : j.val = rules.length := by scalar_tac
       simp only [this, List.drop_length, List.map_nil, foldFast] at hinv
-      exact ⟨hinv, hon⟩
-  · exact ⟨hi, rfl, hcap, hexp, rfl⟩
+      exact ⟨hinv, hon, by omega, by omega⟩
+  · exact ⟨hi, rfl, hcap, hexp, rfl, le_refl _, le_refl _⟩
 
 /-! ## The serving fold -/
+
+@[step]
+theorem fold_from_spec (rules : Slice Wired) (es : vf_engine.Experiments) (o : vf_engine.NoTrace)
+    (start : vf_engine.Folded)
+    (hcap : engLen (absDecision start.decision) + rules.length ≤ Usize.max)
+    (hexp : es.exposed.length + rules.length ≤ Usize.max) :
+    vf_engine.fold_from NT rules es o start ⦃ r =>
+      absState r.2.1 r.1.decision r.1.terminal =
+          foldFast (absApplies es.on.val) (rules.val.map absRow)
+            (absState es start.decision start.terminal) ∧
+        r.2.1.on = es.on ∧
+        engLen (absDecision r.1.decision) ≤ engLen (absDecision start.decision) + rules.length ∧
+        r.2.1.exposed.length ≤ es.exposed.length + rules.length ⦄ := by
+  unfold vf_engine.fold_from
+  step*
+  simp_all
 
 /-- **The extracted serving fold computes exactly the model's `foldFast`.** It
 never fails as long as the engagement reasons and exposure log already held,
