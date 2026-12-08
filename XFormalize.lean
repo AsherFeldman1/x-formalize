@@ -6,3 +6,6 @@ import XFormalize.Visibility.Why
 import XFormalize.Visibility.Claims
 import XFormalize.Visibility.FailOpen
 import XFormalize.Visibility.Recommendations
+import XFormalize.Visibility.Spec
+import XFormalize.Visibility.Tables
+import XFormalize.Visibility.Levels

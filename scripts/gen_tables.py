@@ -1,0 +1,164 @@
+"""Generate XFormalize/Visibility/Tables.lean from the pinned upstream.
+
+Reads visibility-filtering/rules/levels.rs, author_rules.rs and tweet_rules.rs,
+flattens every `PostRules` level into its user and post rule lists in source
+order (what `PostRules::lists` returns), and records each rule's action kind.
+Fails loudly on anything it does not understand.
+
+Usage: python3 scripts/gen_tables.py   (after scripts/fetch-upstream.sh)
+"""
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+RULES = ROOT / "vendor/x-algorithm/visibility-filtering/rules"
+OUT = ROOT / "XFormalize/Visibility/Tables.lean"
+PIN = "c0101e4d732a6dd950a7eddcb428405a01565365"
+
+# Action constructors in rule_spec.rs (336-388) and the ActionKind each builds.
+KIND_OF_CONSTRUCTOR = {
+    "drop_post": "drop",
+    "tombstone": "tombstone",
+    "limit": "limitedEngagement",
+    "appealable": "appealable",
+    "label_interstitial": "labelInterstitial",
+    "blur": "mediaRestriction",
+    "blur_with_age_prompt": "mediaRestriction",
+    "legacy_nsfw_interstitial": "mediaRestriction",
+    "soft_intervention": "softIntervention",
+}
+
+
+def strip_comments(src: str) -> str:
+    src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+    return re.sub(r"//[^\n]*", "", src)
+
+
+def rule_kinds() -> dict[str, str]:
+    kinds = {}
+    for f in ("author_rules.rs", "tweet_rules.rs"):
+        src = strip_comments((RULES / f).read_text())
+        for m in re.finditer(r"const (\w+): (?:UserRule|Rule) = Rule \{(.*?)\n\};", src, re.S):
+            name, body = m.groups()
+            a = re.search(r"action:\s*([a-z_]+)\s*\(", body)
+            if not a or a.group(1) not in KIND_OF_CONSTRUCTOR:
+                sys.exit(f"cannot classify action of {name}: {body.strip()[:200]}")
+            kinds[name] = KIND_OF_CONSTRUCTOR[a.group(1)]
+    return kinds
+
+
+def tokenize(expr: str) -> list[str]:
+    return re.findall(r"\w+|[&\[\]{}:,]", expr)
+
+
+def level_consts(src: str) -> tuple[dict[str, str], dict[str, str]]:
+    """Top-level `const NAME: TYPE = EXPR;` in levels.rs: types and raw expressions."""
+    types, consts = {}, {}
+    for m in re.finditer(r"^(?:pub\(super\) )?const (\w+):([^=]*)=\s*(.*?);\s*$", src, re.S | re.M):
+        types[m.group(1)] = m.group(2).strip()
+        consts[m.group(1)] = m.group(3)
+    return types, consts
+
+
+class Resolver:
+    def __init__(self, consts: dict[str, str], kinds: dict[str, str]):
+        self.consts, self.kinds = consts, kinds
+
+    def flatten(self, name: str) -> list[str]:
+        """Rule names a list constant (or a rule) stands for, flattened."""
+        if name in self.kinds:
+            return [name]
+        if name not in self.consts:
+            sys.exit(f"unknown name {name}")
+        toks = tokenize(self.consts[name])
+        out, pos = self.parse_list(toks, 0)
+        if pos != len(toks):
+            sys.exit(f"trailing tokens in {name}: {toks[pos:]}")
+        return out
+
+    def parse_list(self, toks: list[str], i: int) -> tuple[list[str], int]:
+        if toks[i] == "&":
+            i += 1
+        if toks[i] != "[":
+            # a bare constant name
+            return self.flatten(toks[i]), i + 1
+        i += 1
+        out = []
+        while toks[i] != "]":
+            items, i = self.parse_list(toks, i)
+            out += items
+            if toks[i] == ",":
+                i += 1
+        return out, i + 1
+
+    def post_rules(self, name: str) -> tuple[list[str], list[str]]:
+        expr = self.consts[name]
+        toks = tokenize(expr)
+        if len(toks) == 1:  # alias, e.g. `= NOTIFICATIONS_WRITER_V2_MENTION`
+            return self.post_rules(toks[0])
+        if toks[:2] != ["PostRules", "{"]:
+            sys.exit(f"{name} is not a PostRules literal: {expr[:80]}")
+        fields, i = {}, 2
+        while toks[i] != "}":
+            field = toks[i]
+            assert toks[i + 1] == ":", (name, toks[i : i + 3])
+            fields[field], i = self.parse_list(toks, i + 2)
+            if toks[i] == ",":
+                i += 1
+        return fields["user"], fields["post"]
+
+
+def lean_ident(const: str) -> str:
+    head, *rest = const.lower().split("_")
+    return head + "".join(w.capitalize() for w in rest)
+
+
+def main() -> None:
+    rev = subprocess.run(
+        ["git", "-C", str(RULES), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    if rev != PIN:
+        sys.exit(f"vendor/x-algorithm is at {rev}, expected {PIN}; run scripts/fetch-upstream.sh")
+    levels_src = strip_comments((RULES / "levels.rs").read_text())
+    kinds = rule_kinds()
+    types, consts = level_consts(levels_src)
+    r = Resolver(consts, kinds)
+    levels = [n for n, t in types.items() if t == "PostRules"]
+
+    lines = [
+        "import XFormalize.Visibility.Spec",
+        "",
+        "/-!",
+        "# Rule tables of every `PostRules` level",
+        "",
+        f"Generated by `scripts/gen_tables.py` from xai-org/x-algorithm @ {PIN[:7]}",
+        "(`visibility-filtering/rules/levels.rs`). Do not edit by hand.",
+        "",
+        "Each level is flattened into its user and post lists in source order, which",
+        "is what `PostRules::lists` returns. Each rule carries the kind of its action.",
+        "-/",
+        "",
+        "namespace XFormalize.Visibility.Tables",
+        "",
+        "open XFormalize.Visibility",
+        "",
+    ]
+    for level in levels:
+        user, post = r.post_rules(level)
+        for part, rules in (("User", user), ("Post", post)):
+            lines.append(f"/-- `{level}.{part.lower()}`, flattened. -/")
+            lines.append(f"def {lean_ident(level)}{part} : List RuleSpec := [")
+            lines += [f'  ⟨"{n}", .{kinds[n]}⟩,' for n in rules[:-1]]
+            if rules:
+                lines.append(f'  ⟨"{rules[-1]}", .{kinds[rules[-1]]}⟩')
+            lines.append("]")
+            lines.append("")
+    lines.append("end XFormalize.Visibility.Tables")
+    OUT.write_text("\n".join(lines) + "\n")
+    print(f"wrote {OUT.relative_to(ROOT)}: {len(levels)} levels, {len(kinds)} rules classified")
+
+
+if __name__ == "__main__":
+    main()
