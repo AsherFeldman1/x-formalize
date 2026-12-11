@@ -238,6 +238,21 @@ theorem sort_loop_spec {I : Real R} (L : Laws I) (scores : Slice R) (total : Boo
       rw [hw, this, sortPrefix_length]
   · exact ⟨hi, ho⟩
 
+theorem sortPrefix_perm (lt : R → R → Bool) (s : List R) (n : Nat) (hn : n ≤ s.length) :
+    (sortPrefix lt s n).Perm (List.range n) := by
+  induction n with
+  | zero => simp [sortPrefix]
+  | succ n ih =>
+    rw [sortPrefix_succ lt s n (by omega), List.range_succ, insertIdx]
+    refine List.perm_middle.trans ?_
+    rw [List.take_append_drop]
+    have h1 : (n :: sortPrefix lt s n).Perm (sortPrefix lt s n ++ [n]) := by
+      simpa using List.perm_append_comm (l₁ := [n]) (l₂ := sortPrefix lt s n)
+    exact h1.trans ((ih (by omega)).append_right [n])
+
+theorem insSort_perm (lt : R → R → Bool) (s : List R) : (insSort lt s).Perm (List.range s.length) := by
+  rw [← sortPrefix_length]; exact sortPrefix_perm lt s _ le_rfl
+
 /-- The extracted `indices_by_score_desc` is `insSort`. -/
 @[step]
 theorem indices_by_score_desc_spec {I : Real R} (L : Laws I) (scores : Slice R) (total : Bool) :
@@ -245,5 +260,154 @@ theorem indices_by_score_desc_spec {I : Real R} (L : Laws I) (scores : Slice R) 
       r.val.map (·.val) = insSort (fun a b => if total then L.totalLt a b else L.ltb a b) scores.val ⦄ := by
   unfold indices_by_score_desc
   exact sort_loop_spec L scores total _ 0#usize (by simp) (by simp [sortPrefix, alloc.vec.Vec.new])
+
+/-! ## `author_pool_counts` -/
+
+/-- How many of the first `j` posts in `ord` share an author with `a`. -/
+def countBefore (ids : List U64) (ord : List Nat) (j : Nat) (a : U64) : Nat :=
+  (ord.take j).countP (fun p => decide (ids.getD p 0#u64 = a))
+
+/-- `author_pool_counts`: walking `ord`, each post gets the number of earlier
+posts in `ord` by the same author. -/
+def poolCounts (ids : List U64) (ord : List Nat) : List Nat :=
+  (List.range ord.length).foldl
+    (fun cs j => cs.set (ord.getD j 0) (countBefore ids ord j (ids.getD (ord.getD j 0) 0#u64)))
+    (List.replicate ids.length 0)
+
+@[step]
+theorem zeros_loop_spec (ids : Slice U64) (counts : alloc.vec.Vec U32) (i : Usize)
+    (hi : i.val ≤ ids.length) (hc : counts.val.map (·.val) = List.replicate i.val 0) :
+    author_pool_counts_loop0 ids counts i ⦃ r => r.val.map (·.val) = List.replicate ids.length 0 ⦄ := by
+  unfold author_pool_counts_loop0
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec U32 × Usize) => ids.length - p.2.val)
+    (fun p => p.2.val ≤ ids.length ∧ p.1.val.map (·.val) = List.replicate p.2.val 0)
+  · rintro ⟨c, j⟩ ⟨hj, hc⟩
+    simp only at hj hc
+    unfold author_pool_counts_loop0.body
+    have hcl : c.val.length = j.val := by simpa using congrArg List.length hc
+    step*
+    · refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+      rw [counts1_post, List.map_append, hc, i2_post, List.replicate_succ']; simp
+  · exact ⟨hi, hc⟩
+
+theorem count_loop_spec (ids : Slice U64) (indexed : alloc.vec.Vec Usize) (j : Usize) (a : U64)
+    (k : U32) (prev : Usize) (hj : j.val < indexed.length) (hprev : prev.val ≤ j.val)
+    (hn : indexed.length ≤ U32.max)
+    (hix : ∀ x ∈ indexed.val, x.val < ids.length)
+    (hk : k.val = countBefore ids.val (indexed.val.map (·.val)) prev.val a) :
+    author_pool_counts_loop1_loop0 ids indexed j a k prev ⦃ r =>
+      r.val = countBefore ids.val (indexed.val.map (·.val)) j.val a ⦄ := by
+  unfold author_pool_counts_loop1_loop0
+  apply loop.spec_decr_nat (fun (p : U32 × Usize) => j.val - p.2.val)
+    (fun p => p.2.val ≤ j.val ∧ p.1.val = countBefore ids.val (indexed.val.map (·.val)) p.2.val a)
+  · rintro ⟨c, q⟩ ⟨hq, hc⟩
+    simp only at hq hc
+    unfold author_pool_counts_loop1_loop0.body
+    have hcb : countBefore ids.val (indexed.val.map (·.val)) q.val a ≤ q.val := by
+      unfold countBefore; exact (List.countP_le_length).trans (by simp)
+    -- one more step of the count
+    have hsucc : ∀ (hq' : q.val < indexed.length),
+        countBefore ids.val (indexed.val.map (·.val)) (q.val + 1) a =
+          countBefore ids.val (indexed.val.map (·.val)) q.val a +
+            if ids.val.getD (indexed.val[q.val]'hq').val 0#u64 = a then 1 else 0 := by
+      intro hq'
+      simp only [countBefore, List.take_add_one, List.countP_append, List.getElem?_map,
+        List.getElem?_eq_getElem hq', Option.map_some, Option.toList_some, List.countP_singleton]
+      simp
+    step*
+    · rw [i_post]; exact hix _ (List.getElem_mem _)
+    · have hq' : q.val < indexed.length := by scalar_tac
+      have hget : ids.val.getD (indexed.val[q.val]'hq').val 0#u64 = i1 := by
+        rw [i1_post, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem]
+        · simp only [Option.getD_some, i_post]
+        · exact hix _ (List.getElem_mem _)
+      have hs := hsucc hq'
+      rw [hget] at hs
+      clear hsucc
+      split
+      all_goals step*
+      have hne : ¬ i1 = a := by assumption
+      refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+      rw [prev1_post, hs, hc]; simp [hne]
+  · exact ⟨hprev, hk⟩
+
+/-- `poolCounts` after the first `j` posts of `ord`. -/
+def poolCountsPrefix (ids : List U64) (ord : List Nat) (j : Nat) : List Nat :=
+  (List.range j).foldl
+    (fun cs j => cs.set (ord.getD j 0) (countBefore ids ord j (ids.getD (ord.getD j 0) 0#u64)))
+    (List.replicate ids.length 0)
+
+theorem poolCountsPrefix_length (ids : List U64) (ord : List Nat) (j : Nat) :
+    (poolCountsPrefix ids ord j).length = ids.length := by
+  induction j with
+  | zero => simp [poolCountsPrefix]
+  | succ j ih =>
+    simp only [poolCountsPrefix, List.range_succ, List.foldl_append, List.foldl_cons,
+      List.foldl_nil, List.length_set] at *
+    exact ih
+
+theorem poolCountsPrefix_succ (ids : List U64) (ord : List Nat) (j : Nat) :
+    poolCountsPrefix ids ord (j + 1) = (poolCountsPrefix ids ord j).set (ord.getD j 0)
+      (countBefore ids ord j (ids.getD (ord.getD j 0) 0#u64)) := by
+  simp only [poolCountsPrefix, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+
+theorem pool_loop_spec (ids : Slice U64) (indexed : alloc.vec.Vec Usize)
+    (counts : alloc.vec.Vec U32) (j : Usize) (hj : j.val ≤ indexed.length)
+    (hn : indexed.length ≤ U32.max) (hix : ∀ x ∈ indexed.val, x.val < ids.length)
+    (hc : counts.val.map (·.val) = poolCountsPrefix ids.val (indexed.val.map (·.val)) j.val) :
+    author_pool_counts_loop1 ids indexed counts j ⦃ r =>
+      r.val.map (·.val) = poolCounts ids.val (indexed.val.map (·.val)) ⦄ := by
+  unfold author_pool_counts_loop1
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec U32 × Usize) => indexed.length - p.2.val)
+    (fun p => p.2.val ≤ indexed.length ∧
+      p.1.val.map (·.val) = poolCountsPrefix ids.val (indexed.val.map (·.val)) p.2.val)
+  · rintro ⟨c, q⟩ ⟨hq, hc⟩
+    simp only at hq hc
+    unfold author_pool_counts_loop1.body
+    have hcl : c.val.length = ids.length := by
+      simpa [poolCountsPrefix_length] using congrArg List.length hc
+    dsimp only
+    split
+    · step
+      step
+      · rw [idx_post]; exact hix _ (List.getElem_mem _)
+      have hcnt := count_loop_spec ids indexed q author_id 0#u32 0#usize (by scalar_tac) (by simp)
+        hn hix (by simp [countBefore])
+      step with hcnt
+      step*
+      refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+      have hq' : q.val < indexed.length := by scalar_tac
+      have hord : (indexed.val.map (·.val)).getD q.val 0 = idx.val := by
+        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hq', idx_post]
+      have hidx : idx.val < ids.length := by rw [idx_post]; exact hix _ (List.getElem_mem _)
+      have hauth : ids.val.getD idx.val 0#u64 = author_id := by
+        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hidx, author_id_post]
+      rw [index_mut_back_post, alloc.vec.Vec.set_val_eq, List.map_set, hc, j1_post,
+        poolCountsPrefix_succ, hord, hauth, k_post]
+    · step*
+      have : q.val = indexed.length := by scalar_tac
+      rw [hc, this]; simp [poolCounts, poolCountsPrefix]
+  · exact ⟨hj, hc⟩
+
+/-- The extracted `author_pool_counts` is `poolCounts` over the score order. -/
+@[step]
+theorem author_pool_counts_spec {I : Real R} (L : Laws I) (ids : Slice U64) (scores : Slice R)
+    (hlen : scores.length = ids.length) (hn : ids.length ≤ U32.max) :
+    author_pool_counts I ids scores ⦃ r =>
+      r.val.map (·.val) = poolCounts ids.val (insSort (fun a b => L.ltb a b) scores.val) ⦄ := by
+  unfold author_pool_counts
+  step with indices_by_score_desc_spec L scores false
+  step with zeros_loop_spec ids (alloc.vec.Vec.new U32) 0#usize (by simp) (by simp [alloc.vec.Vec.new])
+  have hperm := insSort_perm (fun a b => if false = true then L.totalLt a b else L.ltb a b) scores.val
+  rw [← indexed_post] at hperm
+  have hil : indexed.length = ids.length := by
+    have := hperm.length_eq; simp at this; simp [alloc.vec.Vec.length, this, hlen]
+  have hix : ∀ x ∈ indexed.val, x.val < ids.length := by
+    intro x hx
+    have := hperm.mem_iff.1 (List.mem_map_of_mem (f := (·.val)) hx)
+    simp at this; rw [← hlen]; exact this
+  step with pool_loop_spec ids indexed counts 0#usize (by simp) (by omega) hix
+    (by rw [counts_post]; simp [poolCountsPrefix])
+  simpa [indexed_post] using r_post
 
 end value_model
