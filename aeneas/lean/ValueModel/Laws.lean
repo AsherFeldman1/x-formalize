@@ -71,6 +71,9 @@ structure Laws where
   ltb_iff : ∀ a b, ltb a b = true ↔ ¬ le b a
   eqb_iff : ∀ a b, eqb a b = true ↔ (le a b ∧ le b a)
   geb_iff : ∀ a b, geb a b = true ↔ le b a
+  -- `total_cmp` refines the order (it only splits `-0.0` from `0.0`)
+  total_lt_le : ∀ a b, totalLt a b = true → le a b
+  not_total_lt_le : ∀ a b, totalLt a b = false → le b a
   -- arithmetic never reverses the order
   add_mono : ∀ {a a' b b'}, le a a' → le b b' → le (add a b) (add a' b')
   mul_mono_nonneg : ∀ {a a' c}, le zero c → le a a' → le (mul a c) (mul a' c)
@@ -84,6 +87,9 @@ structure Laws where
   le_zero_add : ∀ a, le a (add zero a)
   div_self_le : ∀ {c}, ¬ le c zero → le (div c c) one
   one_mul_le : ∀ a, le (mul one a) a
+  mul_comm : ∀ a b, mul a b = mul b a
+  sub_nonneg : ∀ {a b}, le b a → le zero (sub a b)
+  zero_mul_nonneg : ∀ a, le zero (mul zero a)
 
 variable {I}
 
@@ -94,6 +100,17 @@ variable (L : Laws I)
 theorem max_mono {a a' b b' : R} (ha : L.le a a') (hb : L.le b b') :
     L.le (L.max a b) (L.max a' b') :=
   L.max_le (L.le_trans ha (L.le_max_left _ _)) (L.le_trans hb (L.le_max_right _ _))
+
+theorem mul_nonneg {a b : R} (ha : L.le L.zero a) (hb : L.le L.zero b) : L.le L.zero (L.mul a b) :=
+  L.le_trans (L.zero_mul_nonneg b) (L.mul_mono_nonneg hb ha)
+
+/-- Multiplying non-negative numbers is monotone in both factors. -/
+theorem mul_mono {a a' b b' : R} (ha : L.le a a') (hb : L.le b b') (ha0 : L.le L.zero a)
+    (hb0 : L.le L.zero b) : L.le (L.mul a b) (L.mul a' b') := by
+  have h1 : L.le (L.mul a b) (L.mul a' b) := L.mul_mono_nonneg hb0 ha
+  have h2 : L.le (L.mul a' b) (L.mul a' b') := by
+    rw [L.mul_comm a' b, L.mul_comm a' b']; exact L.mul_mono_nonneg (L.le_trans ha0 ha) hb
+  exact L.le_trans h1 h2
 
 end Laws
 

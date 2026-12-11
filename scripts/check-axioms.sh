@@ -8,9 +8,13 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 if [ "${1:-}" = aeneas ]; then
   dir="$root/aeneas/lean"
-  imports="import VfEngine"
+  imports="import VfEngine
+import ValueModel"
   names="VfEngine.step_refines VfEngine.fold_fast_refines_fresh VfEngine.finish_refines
-    VfEngine.fold_post_fast_evaluates VfEngine.extracted_stricter"
+    VfEngine.fold_post_fast_evaluates VfEngine.extracted_stricter
+    value_model.offset_score_mono value_model.compute_weighted_score_anti
+    value_model.compute_value_scores_spec value_model.valueScores_getD value_model.oonFactor_eq
+    value_model.keeps_floor value_model.never_passes_first value_model.cold_start_bounded"
 else
   dir="$root"
   imports="import XFormalize"

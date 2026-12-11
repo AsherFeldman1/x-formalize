@@ -246,6 +246,31 @@ Proved so far, on the extracted code:
   0.00089 to 1.693 and its rank from 301st to 201st. Checked with
   `native_decide` at `R = Float` (which trusts Lean's compiler); the bits match
   what the differential test prints for X's unmodified code.
+- [`Batch.lean`](aeneas/lean/ValueModel/Batch.lean),
+  `compute_value_scores_spec`: the whole batch step equals a plain list
+  function, `valueScores`, on the default path (multipliers applied after the
+  offset, no class factors). Every loop is proved: the insertion sort, the
+  per-author counts, the cold-start lift, both multipliers and the final
+  product. The per-post `fuse_heads` and `add_exploration_bonus` enter as
+  functions `F` and `B`.
+- [`Sorted.lean`](aeneas/lean/ValueModel/Sorted.lean): the insertion sort
+  lists posts best first, under both comparisons it is used with.
+- [`Creators.lean`](aeneas/lean/ValueModel/Creators.lean), read off
+  `valueScores`:
+  - `valueScores_getD`: final score = adjusted × diversity × oon.
+  - `oonFactor_eq`: out-of-network posts take the out-of-network weight (0.75
+    by default). In-network replies and reposts take it too when
+    `oon_rescore_in_network_replies_retweets` is on (the default). In-network
+    originals keep 1.
+  - `keeps_floor`: however many of an author's posts rank above it, a post
+    keeps at least `author_diversity_floor` (0.25) of its score.
+  - `never_passes_first`: two posts by the same author with the same network
+    status keep their order. The lower one never ends above the higher one.
+    This assumes `decay^k` falls as `k` grows (`PowAnti`), which holds exactly
+    for the default decay of 0.5.
+  - `cold_start_bounded`: the cold-start lift changes one post. It raises
+    that post to at most the score at its requested rank, and every post
+    ranked above that rank scores at least as much.
 
 ## Checking it yourself
 
