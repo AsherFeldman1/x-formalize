@@ -42,6 +42,8 @@ structure Laws where
   div : R → R → R
   neg : R → R
   max : R → R → R
+  clamp : R → R → R → R
+  isFinite : R → Bool
   ltb : R → R → Bool
   eqb : R → R → Bool
   add_eq : ∀ a b, I.coreopsarithAddInst.add a b = ok (add a b)
@@ -50,8 +52,11 @@ structure Laws where
   div_eq : ∀ a b, I.coreopsarithDivInst.div a b = ok (div a b)
   neg_eq : ∀ a, I.coreopsarithNegInst.neg a = ok (neg a)
   max_eq : ∀ a b, I.max a b = ok (max a b)
+  clamp_eq : ∀ a b c, I.clamp a b c = ok (clamp a b c)
+  is_finite_eq : ∀ a, I.is_finite a = ok (isFinite a)
   lt_eq : ∀ a b, I.corecmpPartialOrdInst.lt a b = ok (ltb a b)
   eq_eq : ∀ a b, I.corecmpPartialEqInst.eq a b = ok (eqb a b)
+  ne_eq : ∀ a b, I.corecmpPartialEqInst.ne a b = ok (!eqb a b)
   -- comparisons decide the order
   ltb_iff : ∀ a b, ltb a b = true ↔ ¬ le b a
   eqb_iff : ∀ a b, eqb a b = true ↔ (le a b ∧ le b a)
