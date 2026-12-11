@@ -35,6 +35,7 @@ structure Laws where
   one_eq : I.one = ok one
   nso_eq : I.negative_scores_offset = ok nso
   zero_le_nso : le zero nso
+  zero_le_one : le zero one
   -- the operations, all total
   add : R → R → R
   sub : R → R → R
@@ -46,20 +47,30 @@ structure Laws where
   isFinite : R → Bool
   ltb : R → R → Bool
   eqb : R → R → Bool
+  geb : R → R → Bool
+  totalLt : R → R → Bool
+  powf : R → R → R
+  fromU32 : U32 → R
   add_eq : ∀ a b, I.coreopsarithAddInst.add a b = ok (add a b)
   sub_eq : ∀ a b, I.coreopsarithSubInst.sub a b = ok (sub a b)
   mul_eq : ∀ a b, I.coreopsarithMulInst.mul a b = ok (mul a b)
   div_eq : ∀ a b, I.coreopsarithDivInst.div a b = ok (div a b)
   neg_eq : ∀ a, I.coreopsarithNegInst.neg a = ok (neg a)
   max_eq : ∀ a b, I.max a b = ok (max a b)
-  clamp_eq : ∀ a b c, I.clamp a b c = ok (clamp a b c)
+  -- `f64::clamp` panics when `min > max`; the scorer only calls it with `min ≤ max`
+  clamp_eq : ∀ {b c} a, le b c → I.clamp a b c = ok (clamp a b c)
   is_finite_eq : ∀ a, I.is_finite a = ok (isFinite a)
   lt_eq : ∀ a b, I.corecmpPartialOrdInst.lt a b = ok (ltb a b)
+  ge_eq : ∀ a b, I.corecmpPartialOrdInst.ge a b = ok (geb a b)
+  total_lt_eq : ∀ a b, I.total_lt a b = ok (totalLt a b)
+  powf_eq : ∀ a b, I.powf a b = ok (powf a b)
+  from_u32_eq : ∀ k, I.from_u32 k = ok (fromU32 k)
   eq_eq : ∀ a b, I.corecmpPartialEqInst.eq a b = ok (eqb a b)
   ne_eq : ∀ a b, I.corecmpPartialEqInst.ne a b = ok (!eqb a b)
   -- comparisons decide the order
   ltb_iff : ∀ a b, ltb a b = true ↔ ¬ le b a
   eqb_iff : ∀ a b, eqb a b = true ↔ (le a b ∧ le b a)
+  geb_iff : ∀ a b, geb a b = true ↔ le b a
   -- arithmetic never reverses the order
   add_mono : ∀ {a a' b b'}, le a a' → le b b' → le (add a b) (add a' b')
   mul_mono_nonneg : ∀ {a a' c}, le zero c → le a a' → le (mul a c) (mul a' c)

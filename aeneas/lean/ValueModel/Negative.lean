@@ -93,7 +93,7 @@ theorem completion_map_or_eq (o : Option R) :
         L.zero () = ok (match o with | none => L.zero | some x => L.clamp x L.zero L.one) := by
   cases o <;> simp [core.option.Option.map_or,
     weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR.call_once, L.zero_eq, L.one_eq,
-    L.clamp_eq]
+    L.clamp_eq _ L.zero_le_one]
 
 theorem in_network_eq (o : Option Bool) :
     core.option.Option.Insts.CoreCmpPartialEqOption.eq core.cmp.PartialEqBool o (some true) =
