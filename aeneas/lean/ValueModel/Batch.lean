@@ -410,6 +410,11 @@ theorem author_pool_counts_spec {I : Real R} (L : Laws I) (ids : Slice U64) (sco
     (by rw [counts_post]; simp [poolCountsPrefix])
   simpa [indexed_post] using r_post
 
+theorem poolCounts_length (ids : List U64) (ord : List Nat) :
+    (poolCounts ids ord).length = ids.length := by
+  have := poolCountsPrefix_length ids ord ord.length
+  simpa [poolCountsPrefix, poolCounts] using this
+
 /-! ## The cold-start lift -/
 
 /-- Post `j`'s requested rank, if it has one. -/
@@ -539,5 +544,208 @@ theorem apply_cold_start_decisions_spec {I : Real R} (L : Laws I) (scores : Slic
           simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi1]
     · simp only [WP.spec_ok, coldStart]
       rw [ite_eq_right_of_eq_false _ _ (by simp; scalar_tac), effective_post]
+
+/-! ## `post_fusion_multipliers` -/
+
+/-- Whether the out-of-network discount applies (`oon_applies`). -/
+def oonB (w : ValueModelWeights R) (c : CandidateScoringInputs R) : Bool :=
+  match c.in_network with
+  | none => false
+  | some true => w.oon_rescore_in_network_replies_retweets && (c.is_reply || c.is_retweet)
+  | some false => true
+
+theorem oon_applies_eq {I : Real R} (w : ValueModelWeights R) (c : CandidateScoringInputs R) :
+    oon_applies I w c = ok (oonB w c) := by
+  unfold oon_applies oonB
+  rcases c.in_network with _ | _ | _ <;> simp
+  split <;> simp_all
+  split <;> simp_all
+
+/-- The diversity multiplier for an author's `k`-th post (counting from 0). -/
+def divMult {I : Real R} (L : Laws I) (w : ValueModelWeights R) (k : Nat) : R :=
+  L.add (L.mul (L.sub L.one w.author_diversity_floor)
+    (L.powf w.author_diversity_decay (L.fromU32 ⟨BitVec.ofNat _ k⟩))) w.author_diversity_floor
+
+theorem u32_ofNat_val (c : U32) : (⟨BitVec.ofNat _ c.val⟩ : U32) = c := by
+  cases c; simp [UScalar.val]
+
+/-- Every post's diversity multiplier. -/
+def divs {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ids : List U64) (ordering : List R) :
+    List R :=
+  if w.enable_author_diversity then (poolCounts ids (insSort L.ltb ordering)).map (divMult L w)
+  else List.replicate ids.length L.one
+
+/-- Every post's multipliers. -/
+def mults {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ctx : QueryScoringContext R)
+    (cs : List (CandidateScoringInputs R)) (ad : List R) : List (PostFusionMultiplier R) :=
+  (cs.zip ad).map fun (c, d) =>
+    { author_diversity := d, oon := if oonB w c then ctx.effective_oon_weight else L.one }
+
+theorem ids_loop_spec (cands : Slice (CandidateScoringInputs R)) (ids : alloc.vec.Vec U64) (i : Usize)
+    (hi : i.val ≤ cands.length) (h : ids.val = (cands.val.take i.val).map (·.author_id)) :
+    post_fusion_multipliers_loop0 cands ids i ⦃ r => r.val = cands.val.map (·.author_id) ⦄ := by
+  unfold post_fusion_multipliers_loop0
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec U64 × Usize) => cands.length - p.2.val)
+    (fun p => p.2.val ≤ cands.length ∧ p.1.val = (cands.val.take p.2.val).map (·.author_id))
+  · rintro ⟨v, j⟩ ⟨hj, hv⟩
+    simp only at hj hv
+    unfold post_fusion_multipliers_loop0.body
+    have hvl : v.val.length = j.val := by rw [hv]; simp; scalar_tac
+    step*
+    · refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+      rw [author_ids1_post, hv, i2_post, List.take_add_one, List.getElem?_eq_getElem (by scalar_tac)]
+      simp only [List.map_append, Option.toList_some, List.map_cons, List.map_nil, csi_post]
+    · have : j.val = cands.length := by scalar_tac
+      rw [hv, this]; simp
+  · exact ⟨hi, h⟩
+
+theorem divs_loop_spec {I : Real R} (L : Laws I) (w : ValueModelWeights R) (counts : alloc.vec.Vec U32)
+    (ad : alloc.vec.Vec R) (i : Usize) (hi : i.val ≤ counts.length)
+    (h : ad.val = (counts.val.take i.val).map (fun k => divMult L w k.val)) :
+    post_fusion_multipliers_loop1 I w.author_diversity_decay w.author_diversity_floor ad counts i
+      ⦃ r => r.val = counts.val.map (fun k => divMult L w k.val) ⦄ := by
+  unfold post_fusion_multipliers_loop1
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec R × Usize) => counts.length - p.2.val)
+    (fun p => p.2.val ≤ counts.length ∧ p.1.val = (counts.val.take p.2.val).map (fun k => divMult L w k.val))
+  · rintro ⟨v, j⟩ ⟨hj, hv⟩
+    simp only at hj hv
+    unfold post_fusion_multipliers_loop1.body
+    have hvl : v.val.length = j.val := by rw [hv]; simp; scalar_tac
+    have hfrom : ∀ k, I.from_u32 k ⦃ r => r = L.fromU32 k ⦄ := by intro k; rw [L.from_u32_eq]; simp
+    have hdm : ∀ e, diversity_multiplier I w.author_diversity_decay w.author_diversity_floor e ⦃ r =>
+        r = L.add (L.mul (L.sub L.one w.author_diversity_floor) (L.powf w.author_diversity_decay e))
+          w.author_diversity_floor ⦄ := by
+      intro e
+      simp only [diversity_multiplier, L.one_eq, L.sub_eq, L.powf_eq, L.mul_eq, L.add_eq, bind_ok, WP.spec_ok]
+    step*
+    · refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+      rw [author_diversity1_post, hv, i3_post, List.take_add_one, List.getElem?_eq_getElem (by scalar_tac)]
+      simp only [List.map_append, Option.toList_some, List.map_cons, List.map_nil, divMult, t3_post,
+        t2_post, i2_post]
+      rw [u32_ofNat_val]
+    · have : j.val = counts.length := by scalar_tac
+      rw [hv, this]; simp
+  · exact ⟨hi, h⟩
+
+theorem mults_length {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ctx : QueryScoringContext R)
+    (cs : List (CandidateScoringInputs R)) (ad : List R) :
+    (mults L w ctx cs ad).length = min cs.length ad.length := by
+  simp [mults]
+
+theorem mults_take_succ {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ctx : QueryScoringContext R)
+    (cs : List (CandidateScoringInputs R)) (ad : List R) (j : Nat) (hc : j < cs.length) (ha : j < ad.length) :
+    (mults L w ctx cs ad).take (j + 1) = (mults L w ctx cs ad).take j ++
+      [{ author_diversity := ad[j], oon := if oonB w cs[j] then ctx.effective_oon_weight else L.one }] := by
+  rw [List.take_add_one]
+  simp only [mults, List.getElem?_map, List.getElem?_eq_getElem (show j < (cs.zip ad).length by simp; omega),
+    List.getElem_zip, Option.map_some, Option.toList_some]
+
+theorem mults_loop2_spec {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ctx : QueryScoringContext R)
+    (cands : Slice (CandidateScoringInputs R)) (ad : alloc.vec.Vec R)
+    (out : alloc.vec.Vec (PostFusionMultiplier R)) (i : Usize)
+    (hi : i.val ≤ cands.length) (hia : i.val ≤ ad.length)
+    (h : out.val = (mults L w ctx cands.val ad.val).take i.val) :
+    post_fusion_multipliers_loop2 I w.favorite w.reply w.retweet w.photo_expand w.video_open w.click w.open_link w.profile_click w.vqv w.share w.share_via_dm w.share_via_copy_link w.dwell w.quote w.quoted_click w.quoted_vqv w.follow_author w.post_unexplored w.post_unexplored_include_out_of_network w.post_video w.grok_analyze w.completion w.completion_min_video_duration_ms w.not_interested w.block_author w.mute_author w.report w.not_dwelled w.cont_dwell_time w.cont_click_dwell_time w.video_continuation w.user_video_continuation w.profile_visit_secs w.min_video_duration_ms w.enable_quoted_vqv_duration_check w.bidirectional_follow_reply_weight_boost w.bidirectional_follow_dwell_weight_boost w.enable_author_diversity w.author_diversity_decay w.author_diversity_floor w.oon_rescore_in_network_replies_retweets w.multiplier_pre_offset w.multiplicative w.not_dwelled_power_exponent w.not_dwelled_power_offset w.engage_bias ctx cands ad out i
+      ⦃ r => r.val = mults L w ctx cands.val ad.val ⦄ := by
+  unfold post_fusion_multipliers_loop2
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec (PostFusionMultiplier R) × Usize) => cands.length - p.2.val)
+    (fun p => p.2.val ≤ cands.length ∧ p.2.val ≤ ad.length ∧
+      p.1.val = (mults L w ctx cands.val ad.val).take p.2.val)
+  · rintro ⟨v, j⟩ ⟨hj, hja, hv⟩
+    simp only at hj hja hv
+    unfold post_fusion_multipliers_loop2.body
+    have hvl : v.val.length = j.val := by
+      rw [hv, List.length_take, mults_length]; scalar_tac
+    simp only [oon_applies_eq, L.one_eq, bind_ok]
+    step*
+    · have hb : oonB w c = true := by assumption
+      refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      rw [out1_post, hv, i5_post, mults_take_succ L w ctx _ _ _ (by scalar_tac) (by scalar_tac)]
+      simp only [← c_post, hb, t38_post, ite_true]
+    · have hb : ¬ oonB w c = true := by assumption
+      refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      rw [out1_post, hv, i5_post, mults_take_succ L w ctx _ _ _ (by scalar_tac) (by scalar_tac)]
+      simp only [← c_post, hb, t38_post, ite_false, Bool.false_eq_true]
+    · rw [hv, List.take_of_length_le]; rw [mults_length]; scalar_tac
+    · rw [hv, List.take_of_length_le]; rw [mults_length]; scalar_tac
+  · exact ⟨hi, hia, h⟩
+
+theorem mults_loop4_spec {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ctx : QueryScoringContext R)
+    (cands : Slice (CandidateScoringInputs R)) (ad : alloc.vec.Vec R)
+    (out : alloc.vec.Vec (PostFusionMultiplier R)) (i : Usize)
+    (hi : i.val ≤ cands.length) (hia : i.val ≤ ad.length)
+    (h : out.val = (mults L w ctx cands.val ad.val).take i.val) :
+    post_fusion_multipliers_loop4 I w.favorite w.reply w.retweet w.photo_expand w.video_open w.click w.open_link w.profile_click w.vqv w.share w.share_via_dm w.share_via_copy_link w.dwell w.quote w.quoted_click w.quoted_vqv w.follow_author w.post_unexplored w.post_unexplored_include_out_of_network w.post_video w.grok_analyze w.completion w.completion_min_video_duration_ms w.not_interested w.block_author w.mute_author w.report w.not_dwelled w.cont_dwell_time w.cont_click_dwell_time w.video_continuation w.user_video_continuation w.profile_visit_secs w.min_video_duration_ms w.enable_quoted_vqv_duration_check w.bidirectional_follow_reply_weight_boost w.bidirectional_follow_dwell_weight_boost w.enable_author_diversity w.author_diversity_decay w.author_diversity_floor w.oon_rescore_in_network_replies_retweets w.multiplier_pre_offset w.multiplicative w.not_dwelled_power_exponent w.not_dwelled_power_offset w.engage_bias ctx cands ad out i
+      ⦃ r => r.val = mults L w ctx cands.val ad.val ⦄ := by
+  unfold post_fusion_multipliers_loop4
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec (PostFusionMultiplier R) × Usize) => cands.length - p.2.val)
+    (fun p => p.2.val ≤ cands.length ∧ p.2.val ≤ ad.length ∧
+      p.1.val = (mults L w ctx cands.val ad.val).take p.2.val)
+  · rintro ⟨v, j⟩ ⟨hj, hja, hv⟩
+    simp only at hj hja hv
+    unfold post_fusion_multipliers_loop4.body
+    have hvl : v.val.length = j.val := by
+      rw [hv, List.length_take, mults_length]; scalar_tac
+    simp only [oon_applies_eq, L.one_eq, bind_ok]
+    step*
+    · have hb : oonB w c = true := by assumption
+      refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      rw [out1_post, hv, i5_post, mults_take_succ L w ctx _ _ _ (by scalar_tac) (by scalar_tac)]
+      simp only [← c_post, hb, t38_post, ite_true]
+    · have hb : ¬ oonB w c = true := by assumption
+      refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      rw [out1_post, hv, i5_post, mults_take_succ L w ctx _ _ _ (by scalar_tac) (by scalar_tac)]
+      simp only [← c_post, hb, t38_post, ite_false, Bool.false_eq_true]
+    · rw [hv, List.take_of_length_le]; rw [mults_length]; scalar_tac
+    · rw [hv, List.take_of_length_le]; rw [mults_length]; scalar_tac
+  · exact ⟨hi, hia, h⟩
+
+theorem ones_loop_spec {I : Real R} (L : Laws I) (cands : Slice (CandidateScoringInputs R))
+    (ad : alloc.vec.Vec R) (i : Usize) (hi : i.val ≤ cands.length)
+    (h : ad.val = List.replicate i.val L.one) :
+    post_fusion_multipliers_loop3 I cands ad i ⦃ r => r.val = List.replicate cands.length L.one ⦄ := by
+  unfold post_fusion_multipliers_loop3
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec R × Usize) => cands.length - p.2.val)
+    (fun p => p.2.val ≤ cands.length ∧ p.1.val = List.replicate p.2.val L.one)
+  · rintro ⟨v, j⟩ ⟨hj, hv⟩
+    simp only at hj hv
+    unfold post_fusion_multipliers_loop3.body
+    simp only [L.one_eq, bind_ok]
+    have hvl : v.val.length = j.val := by rw [hv]; simp
+    step*
+    · refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+      rw [author_diversity1_post, hv, i2_post, List.replicate_succ']
+  · exact ⟨hi, h⟩
+
+/-- The extracted `post_fusion_multipliers` is `mults` over `divs`. -/
+@[step]
+theorem post_fusion_multipliers_spec {I : Real R} (L : Laws I) (w : ValueModelWeights R)
+    (ctx : QueryScoringContext R) (cands : Slice (CandidateScoringInputs R)) (ordering : Slice R)
+    (hlen : ordering.length = cands.length) (hn : cands.length ≤ U32.max) :
+    post_fusion_multipliers I w ctx cands ordering ⦃ r =>
+      r.val = mults L w ctx cands.val (divs L w (cands.val.map (·.author_id)) ordering.val) ⦄ := by
+  unfold post_fusion_multipliers
+  split
+  · rename_i hd
+    step with ids_loop_spec cands (alloc.vec.Vec.new U64) 0#usize (by simp) (by simp [alloc.vec.Vec.new])
+    step with author_pool_counts_spec L (alloc.vec.Vec.deref author_ids) ordering
+      (by simp [alloc.vec.Vec.deref, author_ids_post]; scalar_tac)
+      (by simp [alloc.vec.Vec.deref, author_ids_post]; scalar_tac)
+    have hcl : counts.val.length = cands.length := by
+      have := congrArg List.length counts_post
+      simp [poolCounts_length] at this; simp [this, alloc.vec.Vec.deref, author_ids_post]
+    step with divs_loop_spec L w counts (alloc.vec.Vec.new R) 0#usize (by simp) (by simp [alloc.vec.Vec.new])
+    step with mults_loop2_spec L w ctx cands author_diversity (alloc.vec.Vec.new _) 0#usize (by simp) (by simp)
+      (by simp [alloc.vec.Vec.new])
+    rw [r_post, author_diversity_post, divs, ite_eq_left hd]
+    have hc : poolCounts (cands.val.map (·.author_id)) (insSort L.ltb ordering.val) = counts.val.map (·.val) := by
+      rw [counts_post]; simp [alloc.vec.Vec.deref, author_ids_post]
+    rw [hc, List.map_map]; rfl
+  · rename_i hd
+    step with ones_loop_spec L cands (alloc.vec.Vec.new R) 0#usize (by simp) (by simp [alloc.vec.Vec.new])
+    step with mults_loop4_spec L w ctx cands author_diversity (alloc.vec.Vec.new _) 0#usize (by simp) (by simp)
+      (by simp [alloc.vec.Vec.new])
+    rw [r_post, author_diversity_post, divs, ite_eq_right (by simpa using hd)]
+    simp
 
 end value_model
