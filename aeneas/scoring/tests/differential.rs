@@ -34,8 +34,9 @@ use value_model as g;
 
 // `impl Real for f64` is in src/lib.rs behind the `f64` feature (orphan rule).
 
-/// xorshift64*: no external crates.
-struct Gen(u64);
+/// xorshift64*: no external crates. With `.1` set, `f` never returns an
+/// infinity or NaN.
+struct Gen(u64, bool);
 impl Gen {
     fn next(&mut self) -> u64 {
         self.0 ^= self.0 >> 12;
@@ -47,7 +48,11 @@ impl Gen {
     fn unit(&mut self) -> f64 { (self.next() >> 11) as f64 / (1u64 << 53) as f64 }
     /// Mostly ordinary values, with signed zeros, infinities and NaN mixed in.
     fn f(&mut self) -> f64 {
-        match self.below(40) {
+        let pick = self.below(40);
+        if self.1 && (2..=4).contains(&pick) {
+            return self.unit();
+        }
+        match pick {
             0 => 0.0,
             1 => -0.0,
             2 => f64::INFINITY,
@@ -299,7 +304,7 @@ fn constants_match_upstream() {
 
 #[test]
 fn generic_scoring_matches_upstream() {
-    let mut state = Gen(0x9E3779B97F4A7C15);
+    let mut state = Gen(0x9E3779B97F4A7C15, false);
     for case in 0..200_000 {
         let rng = &mut state;
         let mut w = random_weights(rng);
@@ -353,4 +358,75 @@ fn generic_scoring_matches_upstream() {
         }
         assert_eq!(scoring::x_oon_applies(&w, &c), g::oon_applies(&gw, &gc), "case {case}: oon_applies");
     }
+}
+
+/// Finite values only: `author_pool_counts` sorts with `partial_cmp`, which
+/// treats NaN as equal to everything, so its order is unspecified with NaN.
+fn finite(rng: &mut Gen) -> f64 {
+    let x = rng.f();
+    if x.is_finite() { x } else { rng.unit() }
+}
+
+#[test]
+fn batch_scoring_matches_upstream() {
+    let mut state = Gen(0xD1B54A32D192ED03, false);
+    let mut compared = 0;
+    for case in 0..40_000 {
+        let rng = &mut state;
+        // Half the batches without infinities or NaN, so the full pipeline
+        // comparison below is rarely skipped.
+        rng.1 = case % 2 == 0;
+        let n = rng.below(12) as usize;
+        let mut w = random_weights(rng);
+        if rng.below(50) == 0 {
+            w = weights::ValueModelWeights { multiplicative: w.multiplicative, ..Default::default() };
+        }
+        let mut cs: Vec<inputs::CandidateScoringInputs> = (0..n).map(|_| random_candidate(rng)).collect();
+        // Few authors, so diversity counts repeat; at most one lift, as upstream assumes.
+        let lifted = rng.below(n as u64 + 2) as usize;
+        for (i, c) in cs.iter_mut().enumerate() {
+            c.author_id = rng.below(3);
+            c.cold_start_lift_to_rank = if i == lifted { Some(rng.below(n as u64 + 2) as u32) } else { None };
+        }
+        let ctx = inputs::QueryScoringContext {
+            effective_oon_weight: rng.f(),
+            oon_factors: random_factors(rng),
+            in_network_factors: random_factors(rng),
+        };
+        let gw = to_generic_weights(&w);
+        let gcs: Vec<_> = cs.iter().map(to_generic_candidate).collect();
+        let gctx = g::QueryScoringContext {
+            effective_oon_weight: ctx.effective_oon_weight,
+            oon_factors: to_generic_factors(&ctx.oon_factors),
+            in_network_factors: to_generic_factors(&ctx.in_network_factors),
+        };
+
+        // Sorting-dependent pieces on their own, with NaN-free scores.
+        let ordering: Vec<f64> = (0..n).map(|_| finite(rng)).collect();
+        let ids: Vec<u64> = cs.iter().map(|c| c.author_id).collect();
+        assert_eq!(scoring::author_pool_counts(&ids, &ordering), g::author_pool_counts(&ids, &ordering), "case {case}: author_pool_counts");
+        let u = scoring::post_fusion_multipliers(&w, &ctx, &cs, &ordering);
+        let v = g::post_fusion_multipliers(&gw, &gctx, &gcs, &ordering);
+        assert_eq!(u.len(), v.len());
+        for (a, b) in u.iter().zip(&v) {
+            assert!(same(a.author_diversity, b.author_diversity) && same(a.oon, b.oon), "case {case}: post_fusion_multipliers");
+        }
+        // `total_cmp` is total, so the cold-start lift agrees with NaN too.
+        let any: Vec<f64> = (0..n).map(|_| rng.f()).collect();
+        let u = scoring::apply_cold_start_decisions(&any, &cs);
+        let v = g::apply_cold_start_decisions(&any, &gcs);
+        assert!(u.len() == v.len() && u.iter().zip(&v).all(|(a, b)| same(*a, *b)), "case {case}: apply_cold_start_decisions: {u:?} vs {v:?}");
+
+        // The whole batch. Diversity orders by the fused scores, so compare
+        // only when none is NaN.
+        let u = scoring::compute_value_scores(&w, &ctx, &cs);
+        if u.weighted.iter().chain(&u.scores).any(|x| x.is_nan()) && w.enable_author_diversity {
+            continue;
+        }
+        let v = g::compute_value_scores(&gw, &gctx, &gcs);
+        assert!(u.weighted.len() == v.weighted.len() && u.weighted.iter().zip(&v.weighted).all(|(a, b)| same(*a, *b)), "case {case}: weighted");
+        assert!(u.scores.len() == v.scores.len() && u.scores.iter().zip(&v.scores).all(|(a, b)| same(*a, *b)), "case {case}: scores: {:?} vs {:?}", u.scores, v.scores);
+        compared += 1;
+    }
+    assert!(compared > 25_000, "only {compared} full batches compared");
 }

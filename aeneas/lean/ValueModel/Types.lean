@@ -65,7 +65,7 @@ structure core.ops.arith.Neg (Self : Type _) (Self_Output : Type _) where
   neg : Self → Result Self_Output
 
 /-- Trait declaration: [value_model::Real]
-    Source: 'src/lib.rs', lines 25:0-49:1
+    Source: 'src/lib.rs', lines 25:0-53:1
     Visibility: public -/
 structure Real (Self : Type _) where
   coremarkerCopyInst : core.marker.Copy Self
@@ -85,9 +85,11 @@ structure Real (Self : Type _) where
   clamp : Self → Self → Self → Result Self
   is_finite : Self → Result Bool
   powf : Self → Self → Result Self
+  from_u32 : Std.U32 → Result Self
+  total_lt : Self → Self → Result Bool
 
 /-- [value_model::PhoenixScores]
-    Source: 'src/lib.rs', lines 84:0-115:1
+    Source: 'src/lib.rs', lines 94:0-125:1
     Visibility: public -/
 structure PhoenixScores (R : Type _) where
   favorite_score : Option R
@@ -122,7 +124,7 @@ structure PhoenixScores (R : Type _) where
   home_profile_visit_secs : Option R
 
 /-- [value_model::CandidateScoringInputs]
-    Source: 'src/lib.rs', lines 119:0-133:1
+    Source: 'src/lib.rs', lines 129:0-143:1
     Visibility: public -/
 structure CandidateScoringInputs (R : Type _) where
   phoenix_scores : PhoenixScores R
@@ -140,14 +142,14 @@ structure CandidateScoringInputs (R : Type _) where
   user_video_continuation_secs : Option R
 
 /-- [value_model::ClassFactors]
-    Source: 'src/lib.rs', lines 142:0-145:1
+    Source: 'src/lib.rs', lines 152:0-155:1
     Visibility: public -/
 structure ClassFactors (R : Type _) where
   engagement : R
   dwell_time : R
 
 /-- [value_model::QueryScoringContext]
-    Source: 'src/lib.rs', lines 147:0-151:1
+    Source: 'src/lib.rs', lines 157:0-161:1
     Visibility: public -/
 structure QueryScoringContext (R : Type _) where
   effective_oon_weight : R
@@ -155,7 +157,7 @@ structure QueryScoringContext (R : Type _) where
   in_network_factors : Option (ClassFactors R)
 
 /-- [value_model::ValueModelWeights]
-    Source: 'src/lib.rs', lines 155:0-202:1
+    Source: 'src/lib.rs', lines 165:0-212:1
     Visibility: public -/
 structure ValueModelWeights (R : Type _) where
   favorite : R
@@ -205,26 +207,44 @@ structure ValueModelWeights (R : Type _) where
   not_dwelled_power_offset : R
   engage_bias : R
 
+/-- [value_model::ValueScores]
+    Source: 'src/lib.rs', lines 295:0-298:1
+    Visibility: public -/
+structure ValueScores (R : Type _) where
+  weighted : alloc.vec.Vec R
+  scores : alloc.vec.Vec R
+
 /-- [value_model::PostFusionMultiplier]
-    Source: 'src/lib.rs', lines 285:0-288:1
+    Source: 'src/lib.rs', lines 301:0-304:1
     Visibility: public -/
 structure PostFusionMultiplier (R : Type _) where
   author_diversity : R
   oon : R
 
 /-- [value_model::weighted_terms::{closure#1}]
-    Source: 'src/lib.rs', lines 443:27-443:59 -/
+    Source: 'src/lib.rs', lines 459:27-459:59 -/
 @[reducible]
 def weighted_terms.closure_1 (R : Type _) := Unit
 
 /-- [value_model::weighted_terms::{closure}]
-    Source: 'src/lib.rs', lines 437:16-442:9 -/
+    Source: 'src/lib.rs', lines 453:16-458:9 -/
 def weighted_terms.closure (R : Type _) :=
   CandidateScoringInputs R × ValueModelWeights R
 
 /-- [value_model::weighted_terms::{closure}::{closure}]
-    Source: 'src/lib.rs', lines 441:33-441:83 -/
+    Source: 'src/lib.rs', lines 457:33-457:83 -/
 @[reducible]
 def weighted_terms.closure.closure (R : Type _) := ValueModelWeights R
+
+/-- [value_model::compute_value_scores::{closure}]
+    Source: 'src/lib.rs', lines 778:67-780:5 -/
+@[reducible]
+def compute_value_scores.closure (R : Type _) :=
+  Slice (CandidateScoringInputs R)
+
+/-- [value_model::lift_at::{closure}]
+    Source: 'src/lib.rs', lines 821:32-821:57 -/
+@[reducible]
+def lift_at.closure := Std.Usize
 
 end value_model

@@ -3,7 +3,7 @@
 //!   xai-value-model/phoenix_scores.rs  (PhoenixScores)
 //!   xai-value-model/inputs.rs          (CandidateScoringInputs, ClassFactors, QueryScoringContext)
 //!   xai-value-model/weights.rs:1-142   (ValueModelWeights and its sums)
-//!   xai-value-model/scoring.rs:59-373, 494-499
+//!   xai-value-model/scoring.rs:8-499 (all but `set_user_video_continuation`)
 //!
 //! Aeneas has no model of floating point, so every `f64` is a type parameter
 //! `R: Real` (REWRITE, everywhere): `R` has `f64`'s operators, and the `f64`
@@ -46,6 +46,10 @@ pub trait Real:
     fn clamp(self, min: Self, max: Self) -> Self;
     fn is_finite(self) -> bool;
     fn powf(self, n: Self) -> Self;
+    /// REWRITE: `f64::from(k)` for `k: u32`.
+    fn from_u32(k: u32) -> Self;
+    /// REWRITE: `self.total_cmp(&other) == Ordering::Less`.
+    fn total_lt(self, other: Self) -> bool;
 }
 
 #[cfg(feature = "f64")]
@@ -76,6 +80,12 @@ impl Real for f64 {
     }
     fn powf(self, n: Self) -> Self {
         f64::powf(self, n)
+    }
+    fn from_u32(k: u32) -> Self {
+        f64::from(k)
+    }
+    fn total_lt(self, other: Self) -> bool {
+        self.total_cmp(&other) == core::cmp::Ordering::Less
     }
 }
 
@@ -282,6 +292,12 @@ impl<R: Real> ValueModelWeights<R> {
 
 // ---- scoring.rs ------------------------------------------------------------
 
+pub struct ValueScores<R> {
+    pub weighted: Vec<R>,
+    pub scores: Vec<R>,
+}
+
+#[derive(Clone, Copy)]
 pub struct PostFusionMultiplier<R> {
     pub author_diversity: R,
     pub oon: R,
@@ -646,4 +662,219 @@ pub fn add_exploration_bonus<R: Real>(weighted: R, bonus: R, weights: &ValueMode
         return weighted;
     }
     offset_score(unoffset_score(weighted, weights) + bonus, weights)
+}
+
+/// A stable insertion sort of the indices of `scores` into descending order:
+/// by `<` when `total` is false, by `total_cmp` when it is true. REWRITE for
+/// the two `sort_by` calls in scoring.rs, which are stable too, so they agree
+/// whenever the comparison is a total preorder: always for `total_cmp`, and
+/// for `partial_cmp(..).unwrap_or(Ordering::Equal)` when no score is NaN.
+fn indices_by_score_desc<R: Real>(scores: &[R], total: bool) -> Vec<usize> {
+    let mut order: Vec<usize> = Vec::new();
+    let mut i = 0;
+    while i < scores.len() {
+        // Insert `i` after every index whose score is at least as large.
+        let mut pos = order.len();
+        while pos > 0 && score_lt(scores[order[pos - 1]], scores[i], total) {
+            pos -= 1;
+        }
+        order.insert(pos, i);
+        i += 1;
+    }
+    order
+}
+
+fn score_lt<R: Real>(a: R, b: R, total: bool) -> bool {
+    if total { a.total_lt(b) } else { a < b }
+}
+
+/// REWRITE: `indexed.sort_by(|(_, a), (_, b)| b.partial_cmp(a).unwrap_or(Ordering::Equal))`
+/// is `indices_by_score_desc(.., false)`; the per-author `FxHashMap<u64, u32>`
+/// count is a scan of the indices already visited; `vec![0u32; n]` is built
+/// by pushing.
+pub fn author_pool_counts<R: Real>(author_ids: &[u64], ordering_scores: &[R]) -> Vec<u32> {
+    let indexed = indices_by_score_desc(ordering_scores, false);
+
+    let mut counts: Vec<u32> = Vec::new();
+    let mut i = 0;
+    while i < author_ids.len() {
+        counts.push(0);
+        i += 1;
+    }
+    let mut j = 0;
+    while j < indexed.len() {
+        let idx = indexed[j];
+        let author_id = author_ids[idx];
+        let mut k = 0u32;
+        let mut prev = 0;
+        while prev < j {
+            if author_ids[indexed[prev]] == author_id {
+                k += 1;
+            }
+            prev += 1;
+        }
+        counts[idx] = k;
+        j += 1;
+    }
+    counts
+}
+
+/// REWRITE: the iterator chains (`map`/`collect`, `vec![1.0; n]`, `zip`) are
+/// index loops.
+pub fn post_fusion_multipliers<R: Real>(
+    weights: &ValueModelWeights<R>,
+    ctx: &QueryScoringContext<R>,
+    candidates: &[CandidateScoringInputs<R>],
+    ordering_scores: &[R],
+) -> Vec<PostFusionMultiplier<R>> {
+    let mut author_diversity: Vec<R> = Vec::new();
+    if weights.enable_author_diversity {
+        let mut author_ids: Vec<u64> = Vec::new();
+        let mut i = 0;
+        while i < candidates.len() {
+            author_ids.push(candidates[i].author_id);
+            i += 1;
+        }
+        let counts = author_pool_counts(&author_ids, ordering_scores);
+        let mut i = 0;
+        while i < counts.len() {
+            author_diversity.push(diversity_multiplier(
+                weights.author_diversity_decay,
+                weights.author_diversity_floor,
+                R::from_u32(counts[i]),
+            ));
+            i += 1;
+        }
+    } else {
+        let mut i = 0;
+        while i < candidates.len() {
+            author_diversity.push(R::one());
+            i += 1;
+        }
+    }
+
+    let mut out: Vec<PostFusionMultiplier<R>> = Vec::new();
+    let mut i = 0;
+    while i < candidates.len() && i < author_diversity.len() {
+        let c = &candidates[i];
+        out.push(PostFusionMultiplier {
+            author_diversity: author_diversity[i],
+            oon: if oon_applies(weights, c) {
+                ctx.effective_oon_weight
+            } else {
+                R::one()
+            },
+        });
+        i += 1;
+    }
+    out
+}
+
+pub fn compute_value_scores<R: Real>(
+    weights: &ValueModelWeights<R>,
+    ctx: &QueryScoringContext<R>,
+    candidates: &[CandidateScoringInputs<R>],
+) -> ValueScores<R> {
+    compute_value_scores_with_adjustment(weights, ctx, candidates, |scores| {
+        apply_cold_start_decisions(scores, candidates)
+    })
+}
+
+/// REWRITE: `scores.to_vec()` is a loop, `find_map` is `first_cold_start_lift`,
+/// and `ranked.sort_by(|a, b| b.total_cmp(a)); ranked[rank]` is
+/// `scores[indices_by_score_desc(scores, true)[rank]]`.
+pub fn apply_cold_start_decisions<R: Real>(
+    scores: &[R],
+    candidates: &[CandidateScoringInputs<R>],
+) -> Vec<R> {
+    let mut effective: Vec<R> = Vec::new();
+    let mut i = 0;
+    while i < scores.len() {
+        effective.push(scores[i]);
+        i += 1;
+    }
+    let lift = first_cold_start_lift(candidates);
+    if let Some((index, rank)) = lift
+        && rank < scores.len()
+    {
+        let ranked = indices_by_score_desc(scores, true);
+        effective[index] = effective[index].max(scores[ranked[rank]]);
+    }
+    effective
+}
+
+/// REWRITE: `candidates.iter().enumerate().find_map(|(i, c)|
+/// c.cold_start_lift_to_rank.map(|rank| (i, rank as usize)))`, as a loop.
+fn first_cold_start_lift<R: Real>(candidates: &[CandidateScoringInputs<R>]) -> Option<(usize, usize)> {
+    let mut i = 0;
+    while i < candidates.len() && candidates[i].cold_start_lift_to_rank.is_none() {
+        i += 1;
+    }
+    if i < candidates.len() {
+        lift_at(i, candidates[i].cold_start_lift_to_rank)
+    } else {
+        None
+    }
+}
+
+fn lift_at(i: usize, cold_start_lift_to_rank: Option<u32>) -> Option<(usize, usize)> {
+    cold_start_lift_to_rank.map(|rank| (i, rank as usize))
+}
+
+/// REWRITE: the iterator chains (`map`/`collect`, `zip`) are index loops.
+pub fn compute_value_scores_with_adjustment<R: Real, F>(
+    weights: &ValueModelWeights<R>,
+    ctx: &QueryScoringContext<R>,
+    candidates: &[CandidateScoringInputs<R>],
+    adjust_base_scores: F,
+) -> ValueScores<R>
+where
+    F: FnOnce(&[R]) -> Vec<R>,
+{
+    let mut weighted: Vec<R> = Vec::new();
+    let mut i = 0;
+    while i < candidates.len() {
+        let c = &candidates[i];
+        weighted.push(match c.weighted_score {
+            Some(weighted) if !weights.multiplicative => weighted,
+            _ => fuse_heads(weights, c),
+        });
+        i += 1;
+    }
+
+    if weights.multiplier_pre_offset {
+        let multipliers = post_fusion_multipliers(weights, ctx, candidates, &weighted);
+        let mut pre_offset_scaled: Vec<R> = Vec::new();
+        let mut i = 0;
+        while i < weighted.len() && i < candidates.len() && i < multipliers.len() {
+            let (weighted, c, m) = (weighted[i], &candidates[i], &multipliers[i]);
+            let net = unoffset_score(weighted, weights) + c.author_exploration_bonus;
+            let scaled = if net >= R::zero() { m.combined() * net } else { net };
+            pre_offset_scaled.push(offset_score(scaled, weights));
+            i += 1;
+        }
+        let scores = adjust_base_scores(&pre_offset_scaled);
+        return ValueScores { weighted, scores };
+    }
+
+    let mut base: Vec<R> = Vec::new();
+    let mut i = 0;
+    while i < weighted.len() && i < candidates.len() {
+        let (w, c) = (weighted[i], &candidates[i]);
+        base.push(add_exploration_bonus(w, c.author_exploration_bonus, weights));
+        i += 1;
+    }
+    let adjusted = adjust_base_scores(&base);
+    let multipliers = post_fusion_multipliers(weights, ctx, candidates, &adjusted);
+    let mut scores: Vec<R> = Vec::new();
+    let mut i = 0;
+    while i < adjusted.len() && i < multipliers.len() && i < candidates.len() {
+        let (s, m, c) = (adjusted[i], &multipliers[i], &candidates[i]);
+        scores.push(match class_factor_score(weights, ctx, c, s) {
+            Some(class_score) => class_score * m.author_diversity,
+            None => m.apply(s),
+        });
+        i += 1;
+    }
+    ValueScores { weighted, scores }
 }

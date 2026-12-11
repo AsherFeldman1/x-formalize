@@ -26,7 +26,7 @@ noncomputable section
 namespace value_model
 
 /-- [value_model::{value_model::CandidateScoringInputs<R>}::bidirectional_boost_eligible]:
-    Source: 'src/lib.rs', lines 136:4-138:5
+    Source: 'src/lib.rs', lines 146:4-148:5
     Visibility: public -/
 def CandidateScoringInputs.bidirectional_boost_eligible
   {R : Type _} (RealInst : Real R) (self : CandidateScoringInputs R) :
@@ -39,7 +39,7 @@ def CandidateScoringInputs.bidirectional_boost_eligible
        else ok self.is_mutual_follow_author
 
 /-- [value_model::{impl core::clone::Clone for value_model::ClassFactors<R>}::clone]:
-    Source: 'src/lib.rs', lines 141:9-141:14
+    Source: 'src/lib.rs', lines 151:9-151:14
     Visibility: public -/
 def ClassFactors.Insts.CoreCloneClone.clone
   {R : Type _} (corecloneCloneInst : core.clone.Clone R)
@@ -51,7 +51,7 @@ def ClassFactors.Insts.CoreCloneClone.clone
   ok { engagement := t, dwell_time := t1 }
 
 /-- Trait implementation: [value_model::{impl core::clone::Clone for value_model::ClassFactors<R>}]
-    Source: 'src/lib.rs', lines 141:9-141:14 -/
+    Source: 'src/lib.rs', lines 151:9-151:14 -/
 @[reducible]
 def ClassFactors.Insts.CoreCloneClone {R : Type _} (corecloneCloneInst :
   core.clone.Clone R) : core.clone.Clone (ClassFactors R) := {
@@ -59,7 +59,7 @@ def ClassFactors.Insts.CoreCloneClone {R : Type _} (corecloneCloneInst :
 }
 
 /-- Trait implementation: [value_model::{impl core::marker::Copy for value_model::ClassFactors<R>}]
-    Source: 'src/lib.rs', lines 141:16-141:20 -/
+    Source: 'src/lib.rs', lines 151:16-151:20 -/
 @[reducible]
 def ClassFactors.Insts.CoreMarkerCopy {R : Type _} (coremarkerCopyInst :
   core.marker.Copy R) : core.marker.Copy (ClassFactors R) := {
@@ -67,7 +67,7 @@ def ClassFactors.Insts.CoreMarkerCopy {R : Type _} (coremarkerCopyInst :
 }
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::positive_sum]:
-    Source: 'src/lib.rs', lines 205:4-226:5 -/
+    Source: 'src/lib.rs', lines 215:4-236:5 -/
 def ValueModelWeights.positive_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
   Result R
@@ -93,7 +93,7 @@ def ValueModelWeights.positive_sum
   RealInst.coreopsarithAddInst.add t17 self.grok_analyze
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::negative_sum]:
-    Source: 'src/lib.rs', lines 228:4-234:5
+    Source: 'src/lib.rs', lines 238:4-244:5
     Visibility: public -/
 def ValueModelWeights.negative_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -107,7 +107,7 @@ def ValueModelWeights.negative_sum
   RealInst.coreopsarithNegInst.neg t3
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::total_sum]:
-    Source: 'src/lib.rs', lines 236:4-238:5
+    Source: 'src/lib.rs', lines 246:4-248:5
     Visibility: public -/
 def ValueModelWeights.total_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -118,7 +118,7 @@ def ValueModelWeights.total_sum
   RealInst.coreopsarithAddInst.add t t1
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::multiplicative_negative_sum]:
-    Source: 'src/lib.rs', lines 240:4-242:5
+    Source: 'src/lib.rs', lines 250:4-252:5
     Visibility: public -/
 def ValueModelWeights.multiplicative_negative_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -131,7 +131,7 @@ def ValueModelWeights.multiplicative_negative_sum
   RealInst.coreopsarithNegInst.neg t2
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::multiplicative_total_sum]:
-    Source: 'src/lib.rs', lines 244:4-246:5
+    Source: 'src/lib.rs', lines 254:4-256:5
     Visibility: public -/
 def ValueModelWeights.multiplicative_total_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -143,7 +143,7 @@ def ValueModelWeights.multiplicative_total_sum
   RealInst.coreopsarithAddInst.add t1 t2
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::offset_negative_sum]:
-    Source: 'src/lib.rs', lines 248:4-254:5
+    Source: 'src/lib.rs', lines 258:4-264:5
     Visibility: public -/
 def ValueModelWeights.offset_negative_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -154,7 +154,7 @@ def ValueModelWeights.offset_negative_sum
   else ValueModelWeights.negative_sum RealInst self
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::offset_total_sum]:
-    Source: 'src/lib.rs', lines 256:4-262:5
+    Source: 'src/lib.rs', lines 266:4-272:5
     Visibility: public -/
 def ValueModelWeights.offset_total_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -165,7 +165,7 @@ def ValueModelWeights.offset_total_sum
   else ValueModelWeights.total_sum RealInst self
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::reply_weight_for]:
-    Source: 'src/lib.rs', lines 264:4-271:5
+    Source: 'src/lib.rs', lines 274:4-281:5
     Visibility: public -/
 def ValueModelWeights.reply_weight_for
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R)
@@ -188,7 +188,7 @@ def ValueModelWeights.reply_weight_for
   else ok self.reply
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::dwell_weight_for]:
-    Source: 'src/lib.rs', lines 273:4-280:5
+    Source: 'src/lib.rs', lines 283:4-290:5
     Visibility: public -/
 def ValueModelWeights.dwell_weight_for
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R)
@@ -210,8 +210,37 @@ def ValueModelWeights.dwell_weight_for
     else ok self.dwell
   else ok self.dwell
 
+/-- [value_model::{impl core::clone::Clone for value_model::PostFusionMultiplier<R>}::clone]:
+    Source: 'src/lib.rs', lines 300:9-300:14
+    Visibility: public -/
+def PostFusionMultiplier.Insts.CoreCloneClone.clone
+  {R : Type _} (corecloneCloneInst : core.clone.Clone R)
+  (self : PostFusionMultiplier R) :
+  Result (PostFusionMultiplier R)
+  := do
+  let t ← corecloneCloneInst.clone self.author_diversity
+  let t1 ← corecloneCloneInst.clone self.oon
+  ok { author_diversity := t, oon := t1 }
+
+/-- Trait implementation: [value_model::{impl core::clone::Clone for value_model::PostFusionMultiplier<R>}]
+    Source: 'src/lib.rs', lines 300:9-300:14 -/
+@[reducible]
+def PostFusionMultiplier.Insts.CoreCloneClone {R : Type _} (corecloneCloneInst
+  : core.clone.Clone R) : core.clone.Clone (PostFusionMultiplier R) := {
+  clone := PostFusionMultiplier.Insts.CoreCloneClone.clone corecloneCloneInst
+}
+
+/-- Trait implementation: [value_model::{impl core::marker::Copy for value_model::PostFusionMultiplier<R>}]
+    Source: 'src/lib.rs', lines 300:16-300:20 -/
+@[reducible]
+def PostFusionMultiplier.Insts.CoreMarkerCopy {R : Type _} (coremarkerCopyInst
+  : core.marker.Copy R) : core.marker.Copy (PostFusionMultiplier R) := {
+  cloneInst := PostFusionMultiplier.Insts.CoreCloneClone
+    coremarkerCopyInst.cloneInst
+}
+
 /-- [value_model::{value_model::PostFusionMultiplier<R>}::combined]:
-    Source: 'src/lib.rs', lines 291:4-293:5
+    Source: 'src/lib.rs', lines 307:4-309:5
     Visibility: public -/
 def PostFusionMultiplier.combined
   {R : Type _} (RealInst : Real R) (self : PostFusionMultiplier R) :
@@ -220,7 +249,7 @@ def PostFusionMultiplier.combined
   RealInst.coreopsarithMulInst.mul self.author_diversity self.oon
 
 /-- [value_model::{value_model::PostFusionMultiplier<R>}::apply]:
-    Source: 'src/lib.rs', lines 295:4-297:5
+    Source: 'src/lib.rs', lines 311:4-313:5
     Visibility: public -/
 def PostFusionMultiplier.apply
   {R : Type _} (RealInst : Real R) (self : PostFusionMultiplier R) (score : R)
@@ -231,7 +260,7 @@ def PostFusionMultiplier.apply
   RealInst.coreopsarithMulInst.mul t self.oon
 
 /-- [value_model::apply]:
-    Source: 'src/lib.rs', lines 300:0-302:1 -/
+    Source: 'src/lib.rs', lines 316:0-318:1 -/
 def apply
   {R : Type _} (RealInst : Real R) (score : Option R) (weight : R) :
   Result R
@@ -241,7 +270,7 @@ def apply
   RealInst.coreopsarithMulInst.mul t1 weight
 
 /-- [value_model::product]:
-    Source: 'src/lib.rs', lines 304:0-306:1 -/
+    Source: 'src/lib.rs', lines 320:0-322:1 -/
 def product
   {R : Type _} (RealInst : Real R) (probability : Option R)
   (conditional_value : Option R) :
@@ -264,7 +293,7 @@ def product
       R residual
 
 /-- [value_model::offset_score]:
-    Source: 'src/lib.rs', lines 579:0-588:1
+    Source: 'src/lib.rs', lines 595:0-604:1
     Visibility: public -/
 def offset_score
   {R : Type _} (RealInst : Real R) (combined_score : R)
@@ -290,7 +319,7 @@ def offset_score
       RealInst.coreopsarithAddInst.add combined_score t1
 
 /-- [value_model::weighted_terms::{impl core::ops::function::FnOnce<(R,), R> for value_model::weighted_terms::{closure#1}<'_0, '_1, R>}::call_once]:
-    Source: 'src/lib.rs', lines 443:27-443:59 -/
+    Source: 'src/lib.rs', lines 459:27-459:59 -/
 def weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR.call_once
   {R : Type _} (RealInst : Real R) (c : weighted_terms.closure_1 R)
   (tupled_args : R) :
@@ -301,7 +330,7 @@ def weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR.call_once
   RealInst.clamp tupled_args t t1
 
 /-- Trait implementation: [value_model::weighted_terms::{impl core::ops::function::FnOnce<(R,), R> for value_model::weighted_terms::{closure#1}<'_0, '_1, R>}]
-    Source: 'src/lib.rs', lines 443:27-443:59 -/
+    Source: 'src/lib.rs', lines 459:27-459:59 -/
 @[reducible]
 def weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR {R : Type _}
   (RealInst : Real R) : core.ops.function.FnOnce (weighted_terms.closure_1 R) R
@@ -312,7 +341,7 @@ def weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR {R : Type _}
 }
 
 /-- [value_model::weighted_terms::{closure}::{impl core::ops::function::FnOnce<(i32,), bool> for value_model::weighted_terms::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, R>}::call_once]:
-    Source: 'src/lib.rs', lines 441:33-441:83 -/
+    Source: 'src/lib.rs', lines 457:33-457:83 -/
 def
   weighted_terms.closure.closure.Insts.CoreOpsFunctionFnOnceTupleI32Bool.call_once
   {R : Type _} (RealInst : Real R) (c : weighted_terms.closure.closure R)
@@ -322,7 +351,7 @@ def
   ok (tupled_args > c.completion_min_video_duration_ms)
 
 /-- Trait implementation: [value_model::weighted_terms::{closure}::{impl core::ops::function::FnOnce<(i32,), bool> for value_model::weighted_terms::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, R>}]
-    Source: 'src/lib.rs', lines 441:33-441:83 -/
+    Source: 'src/lib.rs', lines 457:33-457:83 -/
 @[reducible]
 def weighted_terms.closure.closure.Insts.CoreOpsFunctionFnOnceTupleI32Bool {R :
   Type _} (RealInst : Real R) : core.ops.function.FnOnce
@@ -333,7 +362,7 @@ def weighted_terms.closure.closure.Insts.CoreOpsFunctionFnOnceTupleI32Bool {R :
 }
 
 /-- [value_model::weighted_terms::{impl core::ops::function::FnOnce<(&'_4 R,), bool> for value_model::weighted_terms::{closure}<'_0, '_1, '_2, '_3, R>}::call_once]:
-    Source: 'src/lib.rs', lines 437:16-442:9 -/
+    Source: 'src/lib.rs', lines 453:16-458:9 -/
 def
   weighted_terms.closure.Insts.CoreOpsFunctionFnOnceTupleShared4RBool.call_once
   {R : Type _} (RealInst : Real R) (c : weighted_terms.closure R)
@@ -350,7 +379,7 @@ def
   else ok false
 
 /-- Trait implementation: [value_model::weighted_terms::{impl core::ops::function::FnOnce<(&'_4 R,), bool> for value_model::weighted_terms::{closure}<'_0, '_1, '_2, '_3, R>}]
-    Source: 'src/lib.rs', lines 437:16-442:9 -/
+    Source: 'src/lib.rs', lines 453:16-458:9 -/
 @[reducible]
 def weighted_terms.closure.Insts.CoreOpsFunctionFnOnceTupleShared4RBool {R :
   Type _} (RealInst : Real R) : core.ops.function.FnOnce
@@ -361,7 +390,7 @@ def weighted_terms.closure.Insts.CoreOpsFunctionFnOnceTupleShared4RBool {R :
 }
 
 /-- [value_model::weighted_terms]:
-    Source: 'src/lib.rs', lines 429:0-577:1
+    Source: 'src/lib.rs', lines 445:0-593:1
     Visibility: public -/
 def weighted_terms
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -497,7 +526,7 @@ def weighted_terms
       ])
 
 /-- [value_model::compute_weighted_score]:
-    Source: 'src/lib.rs', lines 390:0-427:1
+    Source: 'src/lib.rs', lines 406:0-443:1
     Visibility: public -/
 def compute_weighted_score
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -569,7 +598,7 @@ def compute_weighted_score
   RealInst.coreopsarithAddInst.add t59 t29
 
 /-- [value_model::time_factor]:
-    Source: 'src/lib.rs', lines 371:0-373:1 -/
+    Source: 'src/lib.rs', lines 387:0-389:1 -/
 def time_factor
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
   (candidate : CandidateScoringInputs R) :
@@ -583,7 +612,7 @@ def time_factor
   RealInst.coreopsarithAddInst.add t t3
 
 /-- [value_model::engage_sum]:
-    Source: 'src/lib.rs', lines 337:0-369:1 -/
+    Source: 'src/lib.rs', lines 353:0-385:1 -/
 def engage_sum
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
   (candidate : CandidateScoringInputs R) :
@@ -650,7 +679,7 @@ def engage_sum
   RealInst.coreopsarithAddInst.add t55 t29
 
 /-- [value_model::skip_score]:
-    Source: 'src/lib.rs', lines 319:0-331:1 -/
+    Source: 'src/lib.rs', lines 335:0-347:1 -/
 def skip_score
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
   (candidate : CandidateScoringInputs R) :
@@ -677,7 +706,7 @@ def skip_score
     else RealInst.one
 
 /-- [value_model::multiplicative_score]:
-    Source: 'src/lib.rs', lines 375:0-387:1 -/
+    Source: 'src/lib.rs', lines 391:0-403:1 -/
 def multiplicative_score
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
   (candidate : CandidateScoringInputs R) :
@@ -697,7 +726,7 @@ def multiplicative_score
     offset_score RealInst t5 weights
 
 /-- [value_model::fuse_heads]:
-    Source: 'src/lib.rs', lines 308:0-317:1
+    Source: 'src/lib.rs', lines 324:0-333:1
     Visibility: public -/
 def fuse_heads
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -711,7 +740,7 @@ def fuse_heads
     offset_score RealInst t weights
 
 /-- [value_model::unoffset_score]:
-    Source: 'src/lib.rs', lines 590:0-599:1
+    Source: 'src/lib.rs', lines 606:0-615:1
     Visibility: public -/
 def unoffset_score
   {R : Type _} (RealInst : Real R) (weighted_score : R)
@@ -735,7 +764,7 @@ def unoffset_score
     else RealInst.coreopsarithSubInst.sub weighted_score t1
 
 /-- [value_model::diversity_multiplier]:
-    Source: 'src/lib.rs', lines 601:0-603:1
+    Source: 'src/lib.rs', lines 617:0-619:1
     Visibility: public -/
 def diversity_multiplier
   {R : Type _} (RealInst : Real R) (decay_factor : R) (floor : R)
@@ -749,7 +778,7 @@ def diversity_multiplier
   RealInst.coreopsarithAddInst.add t3 floor
 
 /-- [value_model::oon_applies]:
-    Source: 'src/lib.rs', lines 605:0-614:1
+    Source: 'src/lib.rs', lines 621:0-630:1
     Visibility: public -/
 def oon_applies
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -769,7 +798,7 @@ def oon_applies
     else ok true
 
 /-- [value_model::class_factor_score]:
-    Source: 'src/lib.rs', lines 616:0-642:1
+    Source: 'src/lib.rs', lines 632:0-658:1
     Visibility: public -/
 def class_factor_score
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -859,7 +888,7 @@ def class_factor_score
         R residual
 
 /-- [value_model::add_exploration_bonus]:
-    Source: 'src/lib.rs', lines 644:0-649:1
+    Source: 'src/lib.rs', lines 660:0-665:1
     Visibility: public -/
 def add_exploration_bonus
   {R : Type _} (RealInst : Real R) (weighted : R) (bonus : R)
@@ -874,5 +903,1372 @@ def add_exploration_bonus
     let t1 ← unoffset_score RealInst weighted weights
     let t2 ← RealInst.coreopsarithAddInst.add t1 bonus
     offset_score RealInst t2 weights
+
+/-- [value_model::score_lt]:
+    Source: 'src/lib.rs', lines 687:0-689:1 -/
+def score_lt
+  {R : Type _} (RealInst : Real R) (a : R) (b : R) (total : Bool) :
+  Result Bool
+  := do
+  if total
+  then RealInst.total_lt a b
+  else RealInst.corecmpPartialOrdInst.lt a b
+
+/-- [value_model::indices_by_score_desc]: loop body 1:
+    Source: 'src/lib.rs', lines 1:0-680:9 -/
+@[rust_loop_body]
+def indices_by_score_desc_loop0_loop0.body
+  {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool)
+  (order : alloc.vec.Vec Std.Usize) (i : Std.Usize) (pos : Std.Usize) :
+  Result (ControlFlow Std.Usize Std.Usize)
+  := do
+  if pos > 0#usize
+  then
+    let i1 ← pos - 1#usize
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        order i1
+    let t ← Slice.index_usize scores i2
+    let t1 ← Slice.index_usize scores i
+    let b ← score_lt RealInst t t1 total
+    if b
+    then ok (cont i1)
+    else ok (done pos)
+  else ok (done pos)
+
+/-- [value_model::indices_by_score_desc]: loop 1:
+    Source: 'src/lib.rs', lines 1:0-680:9 -/
+@[rust_loop]
+def indices_by_score_desc_loop0_loop0
+  {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool)
+  (order : alloc.vec.Vec Std.Usize) (i : Std.Usize) (pos : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun pos1 => indices_by_score_desc_loop0_loop0.body RealInst scores total
+      order i pos1)
+    pos
+
+/-- [value_model::indices_by_score_desc]: loop body 0:
+    Source: 'src/lib.rs', lines 1:0-683:5 -/
+@[rust_loop_body]
+def indices_by_score_desc_loop0.body
+  {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool)
+  (order : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.Usize) × Std.Usize) (alloc.vec.Vec
+    Std.Usize))
+  := do
+  let i1 := Slice.len scores
+  if i < i1
+  then
+    let pos := alloc.vec.Vec.len order
+    let pos1 ←
+      indices_by_score_desc_loop0_loop0 RealInst scores total order i pos
+    let order1 ← alloc.vec.Vec.insert order pos1 i
+    let i2 ← i + 1#usize
+    ok (cont (order1, i2))
+  else ok (done order)
+
+/-- [value_model::indices_by_score_desc]: loop 0:
+    Source: 'src/lib.rs', lines 1:0-683:5 -/
+@[rust_loop]
+def indices_by_score_desc_loop0
+  {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool)
+  (order : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  loop
+    (fun (order1, i1) => indices_by_score_desc_loop0.body RealInst scores total
+      order1 i1)
+    (order, i)
+
+/-- [value_model::indices_by_score_desc]:
+    Source: 'src/lib.rs', lines 672:0-685:1 -/
+@[reducible]
+def indices_by_score_desc
+  {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  indices_by_score_desc_loop0 RealInst scores total (alloc.vec.Vec.new
+    Std.Usize) 0#usize
+
+/-- [value_model::author_pool_counts]: loop body 0:
+    Source: 'src/lib.rs', lines 700:4-703:5
+    Visibility: public -/
+@[rust_loop_body]
+def author_pool_counts_loop0.body
+  (author_ids : Slice Std.U64) (counts : alloc.vec.Vec Std.U32) (i : Std.Usize)
+  :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × Std.Usize) (alloc.vec.Vec
+    Std.U32))
+  := do
+  let i1 := Slice.len author_ids
+  if i < i1
+  then
+    let counts1 ← alloc.vec.Vec.push counts 0#u32
+    let i2 ← i + 1#usize
+    ok (cont (counts1, i2))
+  else ok (done counts)
+
+/-- [value_model::author_pool_counts]: loop 0:
+    Source: 'src/lib.rs', lines 700:4-703:5
+    Visibility: public -/
+@[rust_loop]
+def author_pool_counts_loop0
+  (author_ids : Slice Std.U64) (counts : alloc.vec.Vec Std.U32) (i : Std.Usize)
+  :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  loop
+    (fun (counts1, i1) => author_pool_counts_loop0.body author_ids counts1 i1)
+    (counts, i)
+
+/-- [value_model::author_pool_counts]: loop body 2:
+    Source: 'src/lib.rs', lines 710:8-715:9
+    Visibility: public -/
+@[rust_loop_body]
+def author_pool_counts_loop1_loop0.body
+  (author_ids : Slice Std.U64) (indexed : alloc.vec.Vec Std.Usize)
+  (j : Std.Usize) (author_id : Std.U64) (k : Std.U32) (prev : Std.Usize) :
+  Result (ControlFlow (Std.U32 × Std.Usize) Std.U32)
+  := do
+  if prev < j
+  then
+    let i ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        indexed prev
+    let i1 ← Slice.index_usize author_ids i
+    let k1 ← if i1 = author_id
+               then k + 1#u32
+               else ok k
+    let prev1 ← prev + 1#usize
+    ok (cont (k1, prev1))
+  else ok (done k)
+
+/-- [value_model::author_pool_counts]: loop 2:
+    Source: 'src/lib.rs', lines 710:8-715:9
+    Visibility: public -/
+@[rust_loop]
+def author_pool_counts_loop1_loop0
+  (author_ids : Slice Std.U64) (indexed : alloc.vec.Vec Std.Usize)
+  (j : Std.Usize) (author_id : Std.U64) (k : Std.U32) (prev : Std.Usize) :
+  Result Std.U32
+  := do
+  loop
+    (fun (k1, prev1) => author_pool_counts_loop1_loop0.body author_ids indexed
+      j author_id k1 prev1)
+    (k, prev)
+
+/-- [value_model::author_pool_counts]: loop body 1:
+    Source: 'src/lib.rs', lines 705:4-718:5
+    Visibility: public -/
+@[rust_loop_body]
+def author_pool_counts_loop1.body
+  (author_ids : Slice Std.U64) (indexed : alloc.vec.Vec Std.Usize)
+  (counts : alloc.vec.Vec Std.U32) (j : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × Std.Usize) (alloc.vec.Vec
+    Std.U32))
+  := do
+  let i := alloc.vec.Vec.len indexed
+  if j < i
+  then
+    let idx ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        indexed j
+    let author_id ← Slice.index_usize author_ids idx
+    let k ←
+      author_pool_counts_loop1_loop0 author_ids indexed j author_id 0#u32
+        0#usize
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        counts idx
+    let j1 ← j + 1#usize
+    let counts1 := index_mut_back k
+    ok (cont (counts1, j1))
+  else ok (done counts)
+
+/-- [value_model::author_pool_counts]: loop 1:
+    Source: 'src/lib.rs', lines 705:4-718:5
+    Visibility: public -/
+@[rust_loop]
+def author_pool_counts_loop1
+  (author_ids : Slice Std.U64) (indexed : alloc.vec.Vec Std.Usize)
+  (counts : alloc.vec.Vec Std.U32) (j : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  loop
+    (fun (counts1, j1) => author_pool_counts_loop1.body author_ids indexed
+      counts1 j1)
+    (counts, j)
+
+/-- [value_model::author_pool_counts]:
+    Source: 'src/lib.rs', lines 695:0-720:1
+    Visibility: public -/
+def author_pool_counts
+  {R : Type _} (RealInst : Real R) (author_ids : Slice Std.U64)
+  (ordering_scores : Slice R) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  let indexed ← indices_by_score_desc RealInst ordering_scores false
+  let counts ←
+    author_pool_counts_loop0 author_ids (alloc.vec.Vec.new Std.U32) 0#usize
+  author_pool_counts_loop1 author_ids indexed counts 0#usize
+
+/-- [value_model::post_fusion_multipliers]: loop body 0:
+    Source: 'src/lib.rs', lines 734:8-737:9
+    Visibility: public -/
+@[rust_loop_body]
+def post_fusion_multipliers_loop0.body
+  {R : Type _} (candidates : Slice (CandidateScoringInputs R))
+  (author_ids : alloc.vec.Vec Std.U64) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U64) × Std.Usize) (alloc.vec.Vec
+    Std.U64))
+  := do
+  let i1 := Slice.len candidates
+  if i < i1
+  then
+    let csi ← Slice.index_usize candidates i
+    let author_ids1 ← alloc.vec.Vec.push author_ids csi.author_id
+    let i2 ← i + 1#usize
+    ok (cont (author_ids1, i2))
+  else ok (done author_ids)
+
+/-- [value_model::post_fusion_multipliers]: loop 0:
+    Source: 'src/lib.rs', lines 734:8-737:9
+    Visibility: public -/
+@[rust_loop]
+def post_fusion_multipliers_loop0
+  {R : Type _} (candidates : Slice (CandidateScoringInputs R))
+  (author_ids : alloc.vec.Vec Std.U64) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U64)
+  := do
+  loop
+    (fun (author_ids1, i1) => post_fusion_multipliers_loop0.body candidates
+      author_ids1 i1)
+    (author_ids, i)
+
+/-- [value_model::post_fusion_multipliers]: loop body 1:
+    Source: 'src/lib.rs', lines 740:8-747:9
+    Visibility: public -/
+@[rust_loop_body]
+def post_fusion_multipliers_loop1.body
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R)
+  (counts : alloc.vec.Vec Std.U32) (author_diversity : alloc.vec.Vec R)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec R) × Std.Usize) (alloc.vec.Vec R))
+  := do
+  let i1 := alloc.vec.Vec.len counts
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        counts i
+    let t2 ← RealInst.from_u32 i2
+    let t3 ← diversity_multiplier RealInst t t1 t2
+    let author_diversity1 ← alloc.vec.Vec.push author_diversity t3
+    let i3 ← i + 1#usize
+    ok (cont (author_diversity1, i3))
+  else ok (done author_diversity)
+
+/-- [value_model::post_fusion_multipliers]: loop 1:
+    Source: 'src/lib.rs', lines 740:8-747:9
+    Visibility: public -/
+@[rust_loop]
+def post_fusion_multipliers_loop1
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R)
+  (author_diversity : alloc.vec.Vec R) (counts : alloc.vec.Vec Std.U32)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec R)
+  := do
+  loop
+    (fun (author_diversity1, i1) => post_fusion_multipliers_loop1.body RealInst
+      t t1 counts author_diversity1 i1)
+    (author_diversity, i)
+
+/-- [value_model::post_fusion_multipliers]: loop body 2:
+    Source: 'src/lib.rs', lines 1:0-769:5
+    Visibility: public -/
+@[rust_loop_body]
+def post_fusion_multipliers_loop2.body
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (author_diversity : alloc.vec.Vec R)
+  (out : alloc.vec.Vec (PostFusionMultiplier R)) (i2 : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec (PostFusionMultiplier R)) × Std.Usize)
+    (alloc.vec.Vec (PostFusionMultiplier R)))
+  := do
+  let i3 := Slice.len candidates
+  if i2 < i3
+  then
+    let i4 := alloc.vec.Vec.len author_diversity
+    if i2 < i4
+    then
+      let c ← Slice.index_usize candidates i2
+      let t38 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice R)
+          author_diversity i2
+      let b6 ←
+        oon_applies RealInst
+          {
+            favorite := t,
+            reply := t1,
+            retweet := t2,
+            photo_expand := t3,
+            video_open := t4,
+            click := t5,
+            open_link := t6,
+            profile_click := t7,
+            vqv := t8,
+            share := t9,
+            share_via_dm := t10,
+            share_via_copy_link := t11,
+            dwell := t12,
+            quote := t13,
+            quoted_click := t14,
+            quoted_vqv := t15,
+            follow_author := t16,
+            post_unexplored := t17,
+            post_unexplored_include_out_of_network := b,
+            post_video := t18,
+            grok_analyze := t19,
+            completion := t20,
+            completion_min_video_duration_ms := i,
+            not_interested := t21,
+            block_author := t22,
+            mute_author := t23,
+            report := t24,
+            not_dwelled := t25,
+            cont_dwell_time := t26,
+            cont_click_dwell_time := t27,
+            video_continuation := t28,
+            user_video_continuation := t29,
+            profile_visit_secs := t30,
+            min_video_duration_ms := i1,
+            enable_quoted_vqv_duration_check := b1,
+            bidirectional_follow_reply_weight_boost := t31,
+            bidirectional_follow_dwell_weight_boost := t32,
+            enable_author_diversity := b2,
+            author_diversity_decay := t33,
+            author_diversity_floor := t34,
+            oon_rescore_in_network_replies_retweets := b3,
+            multiplier_pre_offset := b4,
+            multiplicative := b5,
+            not_dwelled_power_exponent := t35,
+            not_dwelled_power_offset := t36,
+            engage_bias := t37
+          } c
+      if b6
+      then
+        let out1 ←
+          alloc.vec.Vec.push out
+            ({ author_diversity := t38, oon := ctx.effective_oon_weight } :
+            PostFusionMultiplier R)
+        let i5 ← i2 + 1#usize
+        ok (cont (out1, i5))
+      else
+        let t39 ← RealInst.one
+        let out1 ←
+          alloc.vec.Vec.push out ({ author_diversity := t38, oon := t39 } :
+            PostFusionMultiplier R)
+        let i5 ← i2 + 1#usize
+        ok (cont (out1, i5))
+    else ok (done out)
+  else ok (done out)
+
+/-- [value_model::post_fusion_multipliers]: loop 2:
+    Source: 'src/lib.rs', lines 1:0-769:5
+    Visibility: public -/
+@[rust_loop]
+def post_fusion_multipliers_loop2
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (author_diversity : alloc.vec.Vec R)
+  (out : alloc.vec.Vec (PostFusionMultiplier R)) (i2 : Std.Usize) :
+  Result (alloc.vec.Vec (PostFusionMultiplier R))
+  := do
+  loop
+    (fun (out1, i3) => post_fusion_multipliers_loop2.body RealInst t t1 t2 t3
+      t4 t5 t6 t7 t8 t9 t10 t11 t12 t13 t14 t15 t16 t17 b t18 t19 t20 i t21 t22
+      t23 t24 t25 t26 t27 t28 t29 t30 i1 b1 t31 t32 b2 t33 t34 b3 b4 b5 t35 t36
+      t37 ctx candidates author_diversity out1 i3)
+    (out, i2)
+
+/-- [value_model::post_fusion_multipliers]: loop body 3:
+    Source: 'src/lib.rs', lines 750:8-753:9
+    Visibility: public -/
+@[rust_loop_body]
+def post_fusion_multipliers_loop3.body
+  {R : Type _} (RealInst : Real R)
+  (candidates : Slice (CandidateScoringInputs R))
+  (author_diversity : alloc.vec.Vec R) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec R) × Std.Usize) (alloc.vec.Vec R))
+  := do
+  let i1 := Slice.len candidates
+  if i < i1
+  then
+    let t ← RealInst.one
+    let author_diversity1 ← alloc.vec.Vec.push author_diversity t
+    let i2 ← i + 1#usize
+    ok (cont (author_diversity1, i2))
+  else ok (done author_diversity)
+
+/-- [value_model::post_fusion_multipliers]: loop 3:
+    Source: 'src/lib.rs', lines 750:8-753:9
+    Visibility: public -/
+@[rust_loop]
+def post_fusion_multipliers_loop3
+  {R : Type _} (RealInst : Real R)
+  (candidates : Slice (CandidateScoringInputs R))
+  (author_diversity : alloc.vec.Vec R) (i : Std.Usize) :
+  Result (alloc.vec.Vec R)
+  := do
+  loop
+    (fun (author_diversity1, i1) => post_fusion_multipliers_loop3.body RealInst
+      candidates author_diversity1 i1)
+    (author_diversity, i)
+
+/-- [value_model::post_fusion_multipliers]: loop body 4:
+    Source: 'src/lib.rs', lines 1:0-769:5
+    Visibility: public -/
+@[rust_loop_body]
+def post_fusion_multipliers_loop4.body
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (author_diversity : alloc.vec.Vec R)
+  (out : alloc.vec.Vec (PostFusionMultiplier R)) (i2 : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec (PostFusionMultiplier R)) × Std.Usize)
+    (alloc.vec.Vec (PostFusionMultiplier R)))
+  := do
+  let i3 := Slice.len candidates
+  if i2 < i3
+  then
+    let i4 := alloc.vec.Vec.len author_diversity
+    if i2 < i4
+    then
+      let c ← Slice.index_usize candidates i2
+      let t38 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice R)
+          author_diversity i2
+      let b6 ←
+        oon_applies RealInst
+          {
+            favorite := t,
+            reply := t1,
+            retweet := t2,
+            photo_expand := t3,
+            video_open := t4,
+            click := t5,
+            open_link := t6,
+            profile_click := t7,
+            vqv := t8,
+            share := t9,
+            share_via_dm := t10,
+            share_via_copy_link := t11,
+            dwell := t12,
+            quote := t13,
+            quoted_click := t14,
+            quoted_vqv := t15,
+            follow_author := t16,
+            post_unexplored := t17,
+            post_unexplored_include_out_of_network := b,
+            post_video := t18,
+            grok_analyze := t19,
+            completion := t20,
+            completion_min_video_duration_ms := i,
+            not_interested := t21,
+            block_author := t22,
+            mute_author := t23,
+            report := t24,
+            not_dwelled := t25,
+            cont_dwell_time := t26,
+            cont_click_dwell_time := t27,
+            video_continuation := t28,
+            user_video_continuation := t29,
+            profile_visit_secs := t30,
+            min_video_duration_ms := i1,
+            enable_quoted_vqv_duration_check := b1,
+            bidirectional_follow_reply_weight_boost := t31,
+            bidirectional_follow_dwell_weight_boost := t32,
+            enable_author_diversity := b2,
+            author_diversity_decay := t33,
+            author_diversity_floor := t34,
+            oon_rescore_in_network_replies_retweets := b3,
+            multiplier_pre_offset := b4,
+            multiplicative := b5,
+            not_dwelled_power_exponent := t35,
+            not_dwelled_power_offset := t36,
+            engage_bias := t37
+          } c
+      if b6
+      then
+        let out1 ←
+          alloc.vec.Vec.push out
+            ({ author_diversity := t38, oon := ctx.effective_oon_weight } :
+            PostFusionMultiplier R)
+        let i5 ← i2 + 1#usize
+        ok (cont (out1, i5))
+      else
+        let t39 ← RealInst.one
+        let out1 ←
+          alloc.vec.Vec.push out ({ author_diversity := t38, oon := t39 } :
+            PostFusionMultiplier R)
+        let i5 ← i2 + 1#usize
+        ok (cont (out1, i5))
+    else ok (done out)
+  else ok (done out)
+
+/-- [value_model::post_fusion_multipliers]: loop 4:
+    Source: 'src/lib.rs', lines 1:0-769:5
+    Visibility: public -/
+@[rust_loop]
+def post_fusion_multipliers_loop4
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (author_diversity : alloc.vec.Vec R)
+  (out : alloc.vec.Vec (PostFusionMultiplier R)) (i2 : Std.Usize) :
+  Result (alloc.vec.Vec (PostFusionMultiplier R))
+  := do
+  loop
+    (fun (out1, i3) => post_fusion_multipliers_loop4.body RealInst t t1 t2 t3
+      t4 t5 t6 t7 t8 t9 t10 t11 t12 t13 t14 t15 t16 t17 b t18 t19 t20 i t21 t22
+      t23 t24 t25 t26 t27 t28 t29 t30 i1 b1 t31 t32 b2 t33 t34 b3 b4 b5 t35 t36
+      t37 ctx candidates author_diversity out1 i3)
+    (out, i2)
+
+/-- [value_model::post_fusion_multipliers]:
+    Source: 'src/lib.rs', lines 724:0-771:1
+    Visibility: public -/
+def post_fusion_multipliers
+  {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (ordering_scores : Slice R) :
+  Result (alloc.vec.Vec (PostFusionMultiplier R))
+  := do
+  if weights.enable_author_diversity
+  then
+    let author_ids ←
+      post_fusion_multipliers_loop0 candidates (alloc.vec.Vec.new Std.U64)
+        0#usize
+    let s := alloc.vec.Vec.deref author_ids
+    let counts ← author_pool_counts RealInst s ordering_scores
+    let author_diversity ←
+      post_fusion_multipliers_loop1 RealInst weights.author_diversity_decay
+        weights.author_diversity_floor (alloc.vec.Vec.new R) counts 0#usize
+    post_fusion_multipliers_loop2 RealInst weights.favorite weights.reply
+      weights.retweet weights.photo_expand weights.video_open weights.click
+      weights.open_link weights.profile_click weights.vqv weights.share
+      weights.share_via_dm weights.share_via_copy_link weights.dwell
+      weights.quote weights.quoted_click weights.quoted_vqv
+      weights.follow_author weights.post_unexplored
+      weights.post_unexplored_include_out_of_network weights.post_video
+      weights.grok_analyze weights.completion
+      weights.completion_min_video_duration_ms weights.not_interested
+      weights.block_author weights.mute_author weights.report
+      weights.not_dwelled weights.cont_dwell_time weights.cont_click_dwell_time
+      weights.video_continuation weights.user_video_continuation
+      weights.profile_visit_secs weights.min_video_duration_ms
+      weights.enable_quoted_vqv_duration_check
+      weights.bidirectional_follow_reply_weight_boost
+      weights.bidirectional_follow_dwell_weight_boost
+      weights.enable_author_diversity weights.author_diversity_decay
+      weights.author_diversity_floor
+      weights.oon_rescore_in_network_replies_retweets
+      weights.multiplier_pre_offset weights.multiplicative
+      weights.not_dwelled_power_exponent weights.not_dwelled_power_offset
+      weights.engage_bias ctx candidates author_diversity (alloc.vec.Vec.new
+      (PostFusionMultiplier R)) 0#usize
+  else
+    let author_diversity ←
+      post_fusion_multipliers_loop3 RealInst candidates (alloc.vec.Vec.new R)
+        0#usize
+    post_fusion_multipliers_loop4 RealInst weights.favorite weights.reply
+      weights.retweet weights.photo_expand weights.video_open weights.click
+      weights.open_link weights.profile_click weights.vqv weights.share
+      weights.share_via_dm weights.share_via_copy_link weights.dwell
+      weights.quote weights.quoted_click weights.quoted_vqv
+      weights.follow_author weights.post_unexplored
+      weights.post_unexplored_include_out_of_network weights.post_video
+      weights.grok_analyze weights.completion
+      weights.completion_min_video_duration_ms weights.not_interested
+      weights.block_author weights.mute_author weights.report
+      weights.not_dwelled weights.cont_dwell_time weights.cont_click_dwell_time
+      weights.video_continuation weights.user_video_continuation
+      weights.profile_visit_secs weights.min_video_duration_ms
+      weights.enable_quoted_vqv_duration_check
+      weights.bidirectional_follow_reply_weight_boost
+      weights.bidirectional_follow_dwell_weight_boost
+      weights.enable_author_diversity weights.author_diversity_decay
+      weights.author_diversity_floor
+      weights.oon_rescore_in_network_replies_retweets
+      weights.multiplier_pre_offset weights.multiplicative
+      weights.not_dwelled_power_exponent weights.not_dwelled_power_offset
+      weights.engage_bias ctx candidates author_diversity (alloc.vec.Vec.new
+      (PostFusionMultiplier R)) 0#usize
+
+/-- [value_model::compute_value_scores_with_adjustment]: loop body 0:
+    Source: 'src/lib.rs', lines 836:4-843:5
+    Visibility: public -/
+@[rust_loop_body]
+def compute_value_scores_with_adjustment_loop0.body
+  {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
+  (candidates : Slice (CandidateScoringInputs R)) (weighted : alloc.vec.Vec R)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec R) × Std.Usize) ((ValueModelWeights R)
+    × (alloc.vec.Vec R)))
+  := do
+  let i1 := Slice.len candidates
+  if i < i1
+  then
+    let c ← Slice.index_usize candidates i
+    match c.weighted_score with
+    | none =>
+      let weighted1 ← fuse_heads RealInst weights c
+      let weighted2 ← alloc.vec.Vec.push weighted weighted1
+      let i2 ← i + 1#usize
+      ok (cont (weighted2, i2))
+    | some weighted1 =>
+      if weights.multiplicative
+      then
+        let weighted2 ← fuse_heads RealInst weights c
+        let weighted3 ← alloc.vec.Vec.push weighted weighted2
+        let i2 ← i + 1#usize
+        ok (cont (weighted3, i2))
+      else
+        let weighted2 ← alloc.vec.Vec.push weighted weighted1
+        let i2 ← i + 1#usize
+        ok (cont (weighted2, i2))
+  else ok (done (weights, weighted))
+
+/-- [value_model::compute_value_scores_with_adjustment]: loop 0:
+    Source: 'src/lib.rs', lines 836:4-843:5
+    Visibility: public -/
+@[rust_loop]
+def compute_value_scores_with_adjustment_loop0
+  {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
+  (candidates : Slice (CandidateScoringInputs R)) (weighted : alloc.vec.Vec R)
+  (i : Std.Usize) :
+  Result ((ValueModelWeights R) × (alloc.vec.Vec R))
+  := do
+  loop
+    (fun (weighted1, i1) => compute_value_scores_with_adjustment_loop0.body
+      RealInst weights candidates weighted1 i1)
+    (weighted, i)
+
+/-- [value_model::compute_value_scores_with_adjustment]: loop body 1:
+    Source: 'src/lib.rs', lines 1:0-855:9
+    Visibility: public -/
+@[rust_loop_body]
+def compute_value_scores_with_adjustment_loop1.body
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (candidates : Slice (CandidateScoringInputs R)) (weighted : alloc.vec.Vec R)
+  (multipliers : alloc.vec.Vec (PostFusionMultiplier R))
+  (pre_offset_scaled : alloc.vec.Vec R) (i2 : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec R) × Std.Usize) (alloc.vec.Vec R))
+  := do
+  let i3 := alloc.vec.Vec.len weighted
+  if i2 < i3
+  then
+    let i4 := Slice.len candidates
+    if i2 < i4
+    then
+      let i5 := alloc.vec.Vec.len multipliers
+      if i2 < i5
+      then
+        let weighted1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice R)
+            weighted i2
+        let c ← Slice.index_usize candidates i2
+        let m ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            (PostFusionMultiplier R)) multipliers i2
+        let t38 ←
+          unoffset_score RealInst weighted1
+            {
+              favorite := t,
+              reply := t1,
+              retweet := t2,
+              photo_expand := t3,
+              video_open := t4,
+              click := t5,
+              open_link := t6,
+              profile_click := t7,
+              vqv := t8,
+              share := t9,
+              share_via_dm := t10,
+              share_via_copy_link := t11,
+              dwell := t12,
+              quote := t13,
+              quoted_click := t14,
+              quoted_vqv := t15,
+              follow_author := t16,
+              post_unexplored := t17,
+              post_unexplored_include_out_of_network := b,
+              post_video := t18,
+              grok_analyze := t19,
+              completion := t20,
+              completion_min_video_duration_ms := i,
+              not_interested := t21,
+              block_author := t22,
+              mute_author := t23,
+              report := t24,
+              not_dwelled := t25,
+              cont_dwell_time := t26,
+              cont_click_dwell_time := t27,
+              video_continuation := t28,
+              user_video_continuation := t29,
+              profile_visit_secs := t30,
+              min_video_duration_ms := i1,
+              enable_quoted_vqv_duration_check := b1,
+              bidirectional_follow_reply_weight_boost := t31,
+              bidirectional_follow_dwell_weight_boost := t32,
+              enable_author_diversity := b2,
+              author_diversity_decay := t33,
+              author_diversity_floor := t34,
+              oon_rescore_in_network_replies_retweets := b3,
+              multiplier_pre_offset := b4,
+              multiplicative := b5,
+              not_dwelled_power_exponent := t35,
+              not_dwelled_power_offset := t36,
+              engage_bias := t37
+            }
+        let net ←
+          RealInst.coreopsarithAddInst.add t38 c.author_exploration_bonus
+        let t39 ← RealInst.zero
+        let b6 ← RealInst.corecmpPartialOrdInst.ge net t39
+        let scaled ←
+          if b6
+          then
+            do
+            let t40 ← PostFusionMultiplier.combined RealInst m
+            RealInst.coreopsarithMulInst.mul t40 net
+          else ok net
+        let t40 ←
+          offset_score RealInst scaled
+            {
+              favorite := t,
+              reply := t1,
+              retweet := t2,
+              photo_expand := t3,
+              video_open := t4,
+              click := t5,
+              open_link := t6,
+              profile_click := t7,
+              vqv := t8,
+              share := t9,
+              share_via_dm := t10,
+              share_via_copy_link := t11,
+              dwell := t12,
+              quote := t13,
+              quoted_click := t14,
+              quoted_vqv := t15,
+              follow_author := t16,
+              post_unexplored := t17,
+              post_unexplored_include_out_of_network := b,
+              post_video := t18,
+              grok_analyze := t19,
+              completion := t20,
+              completion_min_video_duration_ms := i,
+              not_interested := t21,
+              block_author := t22,
+              mute_author := t23,
+              report := t24,
+              not_dwelled := t25,
+              cont_dwell_time := t26,
+              cont_click_dwell_time := t27,
+              video_continuation := t28,
+              user_video_continuation := t29,
+              profile_visit_secs := t30,
+              min_video_duration_ms := i1,
+              enable_quoted_vqv_duration_check := b1,
+              bidirectional_follow_reply_weight_boost := t31,
+              bidirectional_follow_dwell_weight_boost := t32,
+              enable_author_diversity := b2,
+              author_diversity_decay := t33,
+              author_diversity_floor := t34,
+              oon_rescore_in_network_replies_retweets := b3,
+              multiplier_pre_offset := b4,
+              multiplicative := b5,
+              not_dwelled_power_exponent := t35,
+              not_dwelled_power_offset := t36,
+              engage_bias := t37
+            }
+        let pre_offset_scaled1 ← alloc.vec.Vec.push pre_offset_scaled t40
+        let i6 ← i2 + 1#usize
+        ok (cont (pre_offset_scaled1, i6))
+      else ok (done pre_offset_scaled)
+    else ok (done pre_offset_scaled)
+  else ok (done pre_offset_scaled)
+
+/-- [value_model::compute_value_scores_with_adjustment]: loop 1:
+    Source: 'src/lib.rs', lines 1:0-855:9
+    Visibility: public -/
+@[rust_loop]
+def compute_value_scores_with_adjustment_loop1
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (candidates : Slice (CandidateScoringInputs R)) (weighted : alloc.vec.Vec R)
+  (multipliers : alloc.vec.Vec (PostFusionMultiplier R))
+  (pre_offset_scaled : alloc.vec.Vec R) (i2 : Std.Usize) :
+  Result (alloc.vec.Vec R)
+  := do
+  loop
+    (fun (pre_offset_scaled1, i3) =>
+      compute_value_scores_with_adjustment_loop1.body RealInst t t1 t2 t3 t4 t5
+      t6 t7 t8 t9 t10 t11 t12 t13 t14 t15 t16 t17 b t18 t19 t20 i t21 t22 t23
+      t24 t25 t26 t27 t28 t29 t30 i1 b1 t31 t32 b2 t33 t34 b3 b4 b5 t35 t36 t37
+      candidates weighted multipliers pre_offset_scaled1 i3)
+    (pre_offset_scaled, i2)
+
+/-- [value_model::compute_value_scores_with_adjustment]: loop body 2:
+    Source: 'src/lib.rs', lines 1:0-866:5
+    Visibility: public -/
+@[rust_loop_body]
+def compute_value_scores_with_adjustment_loop2.body
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (candidates : Slice (CandidateScoringInputs R)) (weighted : alloc.vec.Vec R)
+  (base : alloc.vec.Vec R) (i2 : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec R) × Std.Usize) (alloc.vec.Vec R))
+  := do
+  let i3 := alloc.vec.Vec.len weighted
+  if i2 < i3
+  then
+    let i4 := Slice.len candidates
+    if i2 < i4
+    then
+      let w ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice R) weighted
+          i2
+      let c ← Slice.index_usize candidates i2
+      let t38 ←
+        add_exploration_bonus RealInst w c.author_exploration_bonus
+          {
+            favorite := t,
+            reply := t1,
+            retweet := t2,
+            photo_expand := t3,
+            video_open := t4,
+            click := t5,
+            open_link := t6,
+            profile_click := t7,
+            vqv := t8,
+            share := t9,
+            share_via_dm := t10,
+            share_via_copy_link := t11,
+            dwell := t12,
+            quote := t13,
+            quoted_click := t14,
+            quoted_vqv := t15,
+            follow_author := t16,
+            post_unexplored := t17,
+            post_unexplored_include_out_of_network := b,
+            post_video := t18,
+            grok_analyze := t19,
+            completion := t20,
+            completion_min_video_duration_ms := i,
+            not_interested := t21,
+            block_author := t22,
+            mute_author := t23,
+            report := t24,
+            not_dwelled := t25,
+            cont_dwell_time := t26,
+            cont_click_dwell_time := t27,
+            video_continuation := t28,
+            user_video_continuation := t29,
+            profile_visit_secs := t30,
+            min_video_duration_ms := i1,
+            enable_quoted_vqv_duration_check := b1,
+            bidirectional_follow_reply_weight_boost := t31,
+            bidirectional_follow_dwell_weight_boost := t32,
+            enable_author_diversity := b2,
+            author_diversity_decay := t33,
+            author_diversity_floor := t34,
+            oon_rescore_in_network_replies_retweets := b3,
+            multiplier_pre_offset := b4,
+            multiplicative := b5,
+            not_dwelled_power_exponent := t35,
+            not_dwelled_power_offset := t36,
+            engage_bias := t37
+          }
+      let base1 ← alloc.vec.Vec.push base t38
+      let i5 ← i2 + 1#usize
+      ok (cont (base1, i5))
+    else ok (done base)
+  else ok (done base)
+
+/-- [value_model::compute_value_scores_with_adjustment]: loop 2:
+    Source: 'src/lib.rs', lines 1:0-866:5
+    Visibility: public -/
+@[rust_loop]
+def compute_value_scores_with_adjustment_loop2
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (candidates : Slice (CandidateScoringInputs R)) (weighted : alloc.vec.Vec R)
+  (base : alloc.vec.Vec R) (i2 : Std.Usize) :
+  Result (alloc.vec.Vec R)
+  := do
+  loop
+    (fun (base1, i3) => compute_value_scores_with_adjustment_loop2.body
+      RealInst t t1 t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 t12 t13 t14 t15 t16 t17 b
+      t18 t19 t20 i t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 i1 b1 t31 t32 b2
+      t33 t34 b3 b4 b5 t35 t36 t37 candidates weighted base1 i3)
+    (base, i2)
+
+/-- [value_model::compute_value_scores_with_adjustment]: loop body 3:
+    Source: 'src/lib.rs', lines 1:0-878:5
+    Visibility: public -/
+@[rust_loop_body]
+def compute_value_scores_with_adjustment_loop3.body
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (adjusted : alloc.vec.Vec R)
+  (multipliers : alloc.vec.Vec (PostFusionMultiplier R))
+  (scores : alloc.vec.Vec R) (i2 : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec R) × Std.Usize) (alloc.vec.Vec R))
+  := do
+  let i3 := alloc.vec.Vec.len adjusted
+  if i2 < i3
+  then
+    let i4 := alloc.vec.Vec.len multipliers
+    if i2 < i4
+    then
+      let i5 := Slice.len candidates
+      if i2 < i5
+      then
+        let s ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice R)
+            adjusted i2
+        let m ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            (PostFusionMultiplier R)) multipliers i2
+        let c ← Slice.index_usize candidates i2
+        let o ←
+          class_factor_score RealInst
+            {
+              favorite := t,
+              reply := t1,
+              retweet := t2,
+              photo_expand := t3,
+              video_open := t4,
+              click := t5,
+              open_link := t6,
+              profile_click := t7,
+              vqv := t8,
+              share := t9,
+              share_via_dm := t10,
+              share_via_copy_link := t11,
+              dwell := t12,
+              quote := t13,
+              quoted_click := t14,
+              quoted_vqv := t15,
+              follow_author := t16,
+              post_unexplored := t17,
+              post_unexplored_include_out_of_network := b,
+              post_video := t18,
+              grok_analyze := t19,
+              completion := t20,
+              completion_min_video_duration_ms := i,
+              not_interested := t21,
+              block_author := t22,
+              mute_author := t23,
+              report := t24,
+              not_dwelled := t25,
+              cont_dwell_time := t26,
+              cont_click_dwell_time := t27,
+              video_continuation := t28,
+              user_video_continuation := t29,
+              profile_visit_secs := t30,
+              min_video_duration_ms := i1,
+              enable_quoted_vqv_duration_check := b1,
+              bidirectional_follow_reply_weight_boost := t31,
+              bidirectional_follow_dwell_weight_boost := t32,
+              enable_author_diversity := b2,
+              author_diversity_decay := t33,
+              author_diversity_floor := t34,
+              oon_rescore_in_network_replies_retweets := b3,
+              multiplier_pre_offset := b4,
+              multiplicative := b5,
+              not_dwelled_power_exponent := t35,
+              not_dwelled_power_offset := t36,
+              engage_bias := t37
+            } ctx c s
+        match o with
+        | none =>
+          let t38 ← PostFusionMultiplier.apply RealInst m s
+          let scores1 ← alloc.vec.Vec.push scores t38
+          let i6 ← i2 + 1#usize
+          ok (cont (scores1, i6))
+        | some class_score =>
+          let t38 ←
+            RealInst.coreopsarithMulInst.mul class_score m.author_diversity
+          let scores1 ← alloc.vec.Vec.push scores t38
+          let i6 ← i2 + 1#usize
+          ok (cont (scores1, i6))
+      else ok (done scores)
+    else ok (done scores)
+  else ok (done scores)
+
+/-- [value_model::compute_value_scores_with_adjustment]: loop 3:
+    Source: 'src/lib.rs', lines 1:0-878:5
+    Visibility: public -/
+@[rust_loop]
+def compute_value_scores_with_adjustment_loop3
+  {R : Type _} (RealInst : Real R) (t : R) (t1 : R) (t2 : R) (t3 : R) 
+  (t4 : R) (t5 : R) (t6 : R) (t7 : R) (t8 : R) (t9 : R) (t10 : R) (t11 : R)
+  (t12 : R) (t13 : R) (t14 : R) (t15 : R) (t16 : R) (t17 : R) (b : Bool)
+  (t18 : R) (t19 : R) (t20 : R) (i : Std.I32) (t21 : R) (t22 : R) (t23 : R)
+  (t24 : R) (t25 : R) (t26 : R) (t27 : R) (t28 : R) (t29 : R) (t30 : R)
+  (i1 : Std.I32) (b1 : Bool) (t31 : R) (t32 : R) (b2 : Bool) (t33 : R)
+  (t34 : R) (b3 : Bool) (b4 : Bool) (b5 : Bool) (t35 : R) (t36 : R) (t37 : R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (adjusted : alloc.vec.Vec R)
+  (multipliers : alloc.vec.Vec (PostFusionMultiplier R))
+  (scores : alloc.vec.Vec R) (i2 : Std.Usize) :
+  Result (alloc.vec.Vec R)
+  := do
+  loop
+    (fun (scores1, i3) => compute_value_scores_with_adjustment_loop3.body
+      RealInst t t1 t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 t12 t13 t14 t15 t16 t17 b
+      t18 t19 t20 i t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 i1 b1 t31 t32 b2
+      t33 t34 b3 b4 b5 t35 t36 t37 ctx candidates adjusted multipliers scores1
+      i3)
+    (scores, i2)
+
+/-- [value_model::compute_value_scores_with_adjustment]:
+    Source: 'src/lib.rs', lines 825:0-880:1
+    Visibility: public -/
+def compute_value_scores_with_adjustment
+  {R : Type _} {F : Type _} (RealInst : Real R)
+  (coreopsfunctionFnOnceFTupleShared0SliceVecInst : core.ops.function.FnOnce F
+  (Slice R) (alloc.vec.Vec R)) (weights : ValueModelWeights R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (adjust_base_scores : F) :
+  Result (ValueScores R)
+  := do
+  let (weights1, weighted) ←
+    compute_value_scores_with_adjustment_loop0 RealInst weights candidates
+      (alloc.vec.Vec.new R) 0#usize
+  if weights1.multiplier_pre_offset
+  then
+    let s := alloc.vec.Vec.deref weighted
+    let multipliers ←
+      post_fusion_multipliers RealInst weights1 ctx candidates s
+    let pre_offset_scaled ←
+      compute_value_scores_with_adjustment_loop1 RealInst weights1.favorite
+        weights1.reply weights1.retweet weights1.photo_expand
+        weights1.video_open weights1.click weights1.open_link
+        weights1.profile_click weights1.vqv weights1.share
+        weights1.share_via_dm weights1.share_via_copy_link weights1.dwell
+        weights1.quote weights1.quoted_click weights1.quoted_vqv
+        weights1.follow_author weights1.post_unexplored
+        weights1.post_unexplored_include_out_of_network weights1.post_video
+        weights1.grok_analyze weights1.completion
+        weights1.completion_min_video_duration_ms weights1.not_interested
+        weights1.block_author weights1.mute_author weights1.report
+        weights1.not_dwelled weights1.cont_dwell_time
+        weights1.cont_click_dwell_time weights1.video_continuation
+        weights1.user_video_continuation weights1.profile_visit_secs
+        weights1.min_video_duration_ms
+        weights1.enable_quoted_vqv_duration_check
+        weights1.bidirectional_follow_reply_weight_boost
+        weights1.bidirectional_follow_dwell_weight_boost
+        weights1.enable_author_diversity weights1.author_diversity_decay
+        weights1.author_diversity_floor
+        weights1.oon_rescore_in_network_replies_retweets
+        weights1.multiplier_pre_offset weights1.multiplicative
+        weights1.not_dwelled_power_exponent weights1.not_dwelled_power_offset
+        weights1.engage_bias candidates weighted multipliers (alloc.vec.Vec.new
+        R) 0#usize
+    let s1 := alloc.vec.Vec.deref pre_offset_scaled
+    let scores ←
+      coreopsfunctionFnOnceFTupleShared0SliceVecInst.call_once
+        adjust_base_scores s1
+    ok { weighted, scores }
+  else
+    let base ←
+      compute_value_scores_with_adjustment_loop2 RealInst weights1.favorite
+        weights1.reply weights1.retweet weights1.photo_expand
+        weights1.video_open weights1.click weights1.open_link
+        weights1.profile_click weights1.vqv weights1.share
+        weights1.share_via_dm weights1.share_via_copy_link weights1.dwell
+        weights1.quote weights1.quoted_click weights1.quoted_vqv
+        weights1.follow_author weights1.post_unexplored
+        weights1.post_unexplored_include_out_of_network weights1.post_video
+        weights1.grok_analyze weights1.completion
+        weights1.completion_min_video_duration_ms weights1.not_interested
+        weights1.block_author weights1.mute_author weights1.report
+        weights1.not_dwelled weights1.cont_dwell_time
+        weights1.cont_click_dwell_time weights1.video_continuation
+        weights1.user_video_continuation weights1.profile_visit_secs
+        weights1.min_video_duration_ms
+        weights1.enable_quoted_vqv_duration_check
+        weights1.bidirectional_follow_reply_weight_boost
+        weights1.bidirectional_follow_dwell_weight_boost
+        weights1.enable_author_diversity weights1.author_diversity_decay
+        weights1.author_diversity_floor
+        weights1.oon_rescore_in_network_replies_retweets
+        weights1.multiplier_pre_offset weights1.multiplicative
+        weights1.not_dwelled_power_exponent weights1.not_dwelled_power_offset
+        weights1.engage_bias candidates weighted (alloc.vec.Vec.new R) 0#usize
+    let s := alloc.vec.Vec.deref base
+    let adjusted ←
+      coreopsfunctionFnOnceFTupleShared0SliceVecInst.call_once
+        adjust_base_scores s
+    let s1 := alloc.vec.Vec.deref adjusted
+    let multipliers ←
+      post_fusion_multipliers RealInst weights1 ctx candidates s1
+    let scores ←
+      compute_value_scores_with_adjustment_loop3 RealInst weights1.favorite
+        weights1.reply weights1.retweet weights1.photo_expand
+        weights1.video_open weights1.click weights1.open_link
+        weights1.profile_click weights1.vqv weights1.share
+        weights1.share_via_dm weights1.share_via_copy_link weights1.dwell
+        weights1.quote weights1.quoted_click weights1.quoted_vqv
+        weights1.follow_author weights1.post_unexplored
+        weights1.post_unexplored_include_out_of_network weights1.post_video
+        weights1.grok_analyze weights1.completion
+        weights1.completion_min_video_duration_ms weights1.not_interested
+        weights1.block_author weights1.mute_author weights1.report
+        weights1.not_dwelled weights1.cont_dwell_time
+        weights1.cont_click_dwell_time weights1.video_continuation
+        weights1.user_video_continuation weights1.profile_visit_secs
+        weights1.min_video_duration_ms
+        weights1.enable_quoted_vqv_duration_check
+        weights1.bidirectional_follow_reply_weight_boost
+        weights1.bidirectional_follow_dwell_weight_boost
+        weights1.enable_author_diversity weights1.author_diversity_decay
+        weights1.author_diversity_floor
+        weights1.oon_rescore_in_network_replies_retweets
+        weights1.multiplier_pre_offset weights1.multiplicative
+        weights1.not_dwelled_power_exponent weights1.not_dwelled_power_offset
+        weights1.engage_bias ctx candidates adjusted multipliers
+        (alloc.vec.Vec.new R) 0#usize
+    ok { weighted, scores }
+
+/-- [value_model::lift_at::{impl core::ops::function::FnOnce<(u32,), (usize, usize)> for value_model::lift_at::{closure}<'_0>}::call_once]:
+    Source: 'src/lib.rs', lines 821:32-821:57 -/
+def lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize.call_once
+  (c : lift_at.closure) (tupled_args : Std.U32) :
+  Result (Std.Usize × Std.Usize)
+  := do
+  let i ← lift (UScalar.cast .Usize tupled_args)
+  ok (c, i)
+
+/-- Trait implementation: [value_model::lift_at::{impl core::ops::function::FnOnce<(u32,), (usize, usize)> for value_model::lift_at::{closure}<'_0>}]
+    Source: 'src/lib.rs', lines 821:32-821:57 -/
+@[reducible]
+def lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize :
+  core.ops.function.FnOnce lift_at.closure Std.U32 (Std.Usize × Std.Usize)
+  := {
+  call_once :=
+    lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize.call_once
+}
+
+/-- [value_model::lift_at]:
+    Source: 'src/lib.rs', lines 820:0-822:1 -/
+def lift_at
+  (i : Std.Usize) (cold_start_lift_to_rank : Option Std.U32) :
+  Result (Option (Std.Usize × Std.Usize))
+  := do
+  core.option.Option.map
+    lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize
+    cold_start_lift_to_rank i
+
+/-- [value_model::first_cold_start_lift]: loop body 0:
+    Source: 'src/lib.rs', lines 1:0-812:5 -/
+@[rust_loop_body]
+def first_cold_start_lift_loop.body
+  {R : Type _} (candidates : Slice (CandidateScoringInputs R)) (i : Std.Usize)
+  :
+  Result (ControlFlow Std.Usize Std.Usize)
+  := do
+  let i1 := Slice.len candidates
+  if i < i1
+  then
+    let csi ← Slice.index_usize candidates i
+    let b := core.option.Option.is_none csi.cold_start_lift_to_rank
+    if b
+    then let i2 ← i + 1#usize
+         ok (cont i2)
+    else ok (done i)
+  else ok (done i)
+
+/-- [value_model::first_cold_start_lift]: loop 0:
+    Source: 'src/lib.rs', lines 1:0-812:5 -/
+@[rust_loop]
+def first_cold_start_lift_loop
+  {R : Type _} (candidates : Slice (CandidateScoringInputs R)) (i : Std.Usize)
+  :
+  Result Std.Usize
+  := do
+  loop
+    (fun i1 => first_cold_start_lift_loop.body candidates i1)
+    i
+
+/-- [value_model::first_cold_start_lift]:
+    Source: 'src/lib.rs', lines 808:0-818:1 -/
+def first_cold_start_lift
+  {R : Type _} (RealInst : Real R)
+  (candidates : Slice (CandidateScoringInputs R)) :
+  Result (Option (Std.Usize × Std.Usize))
+  := do
+  let i ← first_cold_start_lift_loop candidates 0#usize
+  let i1 := Slice.len candidates
+  if i < i1
+  then
+    let csi ← Slice.index_usize candidates i
+    lift_at i csi.cold_start_lift_to_rank
+  else ok none
+
+/-- [value_model::apply_cold_start_decisions]: loop body 0:
+    Source: 'src/lib.rs', lines 792:4-795:5
+    Visibility: public -/
+@[rust_loop_body]
+def apply_cold_start_decisions_loop.body
+  {R : Type _} (scores : Slice R) (effective : alloc.vec.Vec R) (i : Std.Usize)
+  :
+  Result (ControlFlow ((alloc.vec.Vec R) × Std.Usize) (alloc.vec.Vec R))
+  := do
+  let i1 := Slice.len scores
+  if i < i1
+  then
+    let t ← Slice.index_usize scores i
+    let effective1 ← alloc.vec.Vec.push effective t
+    let i2 ← i + 1#usize
+    ok (cont (effective1, i2))
+  else ok (done effective)
+
+/-- [value_model::apply_cold_start_decisions]: loop 0:
+    Source: 'src/lib.rs', lines 792:4-795:5
+    Visibility: public -/
+@[rust_loop]
+def apply_cold_start_decisions_loop
+  {R : Type _} (scores : Slice R) (effective : alloc.vec.Vec R) (i : Std.Usize)
+  :
+  Result (alloc.vec.Vec R)
+  := do
+  loop
+    (fun (effective1, i1) => apply_cold_start_decisions_loop.body scores
+      effective1 i1)
+    (effective, i)
+
+/-- [value_model::apply_cold_start_decisions]:
+    Source: 'src/lib.rs', lines 786:0-804:1
+    Visibility: public -/
+def apply_cold_start_decisions
+  {R : Type _} (RealInst : Real R) (scores : Slice R)
+  (candidates : Slice (CandidateScoringInputs R)) :
+  Result (alloc.vec.Vec R)
+  := do
+  let effective ←
+    apply_cold_start_decisions_loop scores (alloc.vec.Vec.new R) 0#usize
+  let lift ← first_cold_start_lift RealInst candidates
+  match lift with
+  | none => ok effective
+  | some p =>
+    let (index, rank) := p
+    let i := Slice.len scores
+    if rank < i
+    then
+      let ranked ← indices_by_score_desc RealInst scores true
+      let t ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice R) effective
+          index
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+          ranked rank
+      let t1 ← Slice.index_usize scores i1
+      let t2 ← RealInst.max t t1
+      let (_, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice R)
+          effective index
+      ok (index_mut_back t2)
+    else ok effective
+
+/-- [value_model::compute_value_scores::{impl core::ops::function::FnOnce<(&'_4 [R],), alloc::vec::Vec<R>> for value_model::compute_value_scores::{closure}<'_0, '_1, '_2, '_3, R>}::call_once]:
+    Source: 'src/lib.rs', lines 778:67-780:5 -/
+def
+  compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec.call_once
+  {R : Type _} (RealInst : Real R) (c : compute_value_scores.closure R)
+  (tupled_args : Slice R) :
+  Result (alloc.vec.Vec R)
+  := do
+  apply_cold_start_decisions RealInst tupled_args c
+
+/-- Trait implementation: [value_model::compute_value_scores::{impl core::ops::function::FnOnce<(&'_4 [R],), alloc::vec::Vec<R>> for value_model::compute_value_scores::{closure}<'_0, '_1, '_2, '_3, R>}]
+    Source: 'src/lib.rs', lines 778:67-780:5 -/
+@[reducible]
+def
+  compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec
+  {R : Type _} (RealInst : Real R) : core.ops.function.FnOnce
+  (compute_value_scores.closure R) (Slice R) (alloc.vec.Vec R) := {
+  call_once :=
+    compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec.call_once
+    RealInst
+}
+
+/-- [value_model::compute_value_scores]:
+    Source: 'src/lib.rs', lines 773:0-781:1
+    Visibility: public -/
+def compute_value_scores
+  {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  :
+  Result (ValueScores R)
+  := do
+  compute_value_scores_with_adjustment RealInst
+    (compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec
+    RealInst) weights ctx candidates candidates
 
 end value_model

@@ -187,12 +187,16 @@ Mathlib. It needs Aeneas `nightly-2026.12.08-0a8562f` and Rust
 
 ## Ranking (in progress)
 
-[`aeneas/scoring`](aeneas/scoring/src/lib.rs) is `xai-value-model`'s per-post
-score (`weighted_terms`, `fuse_heads`, `offset_score`, the class factors and
-exploration bonus) at the ranking pin `0045f53`, made generic over the number
-type, because Aeneas has no model of floating point. `f64` becomes a type
-parameter `R: Real` with `f64`'s operators and the four `f64` methods the code
-calls; otherwise bodies are verbatim except where marked `REWRITE`. It is
+[`aeneas/scoring`](aeneas/scoring/src/lib.rs) is all of
+`xai-value-model/scoring.rs` except `set_user_video_continuation`, at the
+ranking pin `0045f53`: the per-post score (`weighted_terms`, `fuse_heads`,
+`offset_score`, class factors, exploration bonus) and the batch step that
+applies the new-author lift, author diversity and the out-of-network discount
+(`compute_value_scores`). Aeneas has no model of floating point, so `f64` is a
+type parameter `R: Real` with `f64`'s operators and the `f64` methods the code
+calls. Otherwise bodies are verbatim except where marked `REWRITE`: iterator
+chains become index loops, and the two `sort_by` calls become one stable
+insertion sort, which agrees with them because both are stable. It is
 extracted to [`aeneas/lean/ValueModel`](aeneas/lean/ValueModel/);
 `FunsExternal.lean` defines by hand the six std functions Aeneas leaves
 opaque (`Option::map_or`, `Option::filter`, `Option`'s `==` and `?`,
@@ -200,8 +204,10 @@ opaque (`Option::map_or`, `Option::filter`, `Option`'s `==` and `?`,
 
 [`tests/differential.rs`](aeneas/scoring/tests/differential.rs) compiles the
 unmodified upstream files next to the generic copy at `R = f64` and checks
-they agree bit for bit on 200,000 random inputs, signed zeros, infinities and
-NaN included. CI runs it.
+they agree bit for bit: every per-post function on 200,000 random inputs
+(signed zeros, infinities and NaN included) and the batch functions on 40,000
+random feeds. The one exception is diversity's sort with NaN scores, whose
+order upstream is unspecified. CI runs it.
 
 ```sh
 scripts/fetch-upstream.sh
