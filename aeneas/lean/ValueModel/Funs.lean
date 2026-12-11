@@ -26,7 +26,7 @@ noncomputable section
 namespace value_model
 
 /-- [value_model::{value_model::CandidateScoringInputs<R>}::bidirectional_boost_eligible]:
-    Source: 'src/lib.rs', lines 146:4-148:5
+    Source: 'src/lib.rs', lines 147:4-149:5
     Visibility: public -/
 def CandidateScoringInputs.bidirectional_boost_eligible
   {R : Type _} (RealInst : Real R) (self : CandidateScoringInputs R) :
@@ -39,7 +39,7 @@ def CandidateScoringInputs.bidirectional_boost_eligible
        else ok self.is_mutual_follow_author
 
 /-- [value_model::{impl core::clone::Clone for value_model::ClassFactors<R>}::clone]:
-    Source: 'src/lib.rs', lines 151:9-151:14
+    Source: 'src/lib.rs', lines 152:9-152:14
     Visibility: public -/
 def ClassFactors.Insts.CoreCloneClone.clone
   {R : Type _} (corecloneCloneInst : core.clone.Clone R)
@@ -51,7 +51,7 @@ def ClassFactors.Insts.CoreCloneClone.clone
   ok { engagement := t, dwell_time := t1 }
 
 /-- Trait implementation: [value_model::{impl core::clone::Clone for value_model::ClassFactors<R>}]
-    Source: 'src/lib.rs', lines 151:9-151:14 -/
+    Source: 'src/lib.rs', lines 152:9-152:14 -/
 @[reducible]
 def ClassFactors.Insts.CoreCloneClone {R : Type _} (corecloneCloneInst :
   core.clone.Clone R) : core.clone.Clone (ClassFactors R) := {
@@ -59,7 +59,7 @@ def ClassFactors.Insts.CoreCloneClone {R : Type _} (corecloneCloneInst :
 }
 
 /-- Trait implementation: [value_model::{impl core::marker::Copy for value_model::ClassFactors<R>}]
-    Source: 'src/lib.rs', lines 151:16-151:20 -/
+    Source: 'src/lib.rs', lines 152:16-152:20 -/
 @[reducible]
 def ClassFactors.Insts.CoreMarkerCopy {R : Type _} (coremarkerCopyInst :
   core.marker.Copy R) : core.marker.Copy (ClassFactors R) := {
@@ -67,7 +67,7 @@ def ClassFactors.Insts.CoreMarkerCopy {R : Type _} (coremarkerCopyInst :
 }
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::positive_sum]:
-    Source: 'src/lib.rs', lines 215:4-236:5 -/
+    Source: 'src/lib.rs', lines 216:4-237:5 -/
 def ValueModelWeights.positive_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
   Result R
@@ -93,7 +93,7 @@ def ValueModelWeights.positive_sum
   RealInst.coreopsarithAddInst.add t17 self.grok_analyze
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::negative_sum]:
-    Source: 'src/lib.rs', lines 238:4-244:5
+    Source: 'src/lib.rs', lines 239:4-245:5
     Visibility: public -/
 def ValueModelWeights.negative_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -107,7 +107,7 @@ def ValueModelWeights.negative_sum
   RealInst.coreopsarithNegInst.neg t3
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::total_sum]:
-    Source: 'src/lib.rs', lines 246:4-248:5
+    Source: 'src/lib.rs', lines 247:4-249:5
     Visibility: public -/
 def ValueModelWeights.total_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -118,7 +118,7 @@ def ValueModelWeights.total_sum
   RealInst.coreopsarithAddInst.add t t1
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::multiplicative_negative_sum]:
-    Source: 'src/lib.rs', lines 250:4-252:5
+    Source: 'src/lib.rs', lines 251:4-253:5
     Visibility: public -/
 def ValueModelWeights.multiplicative_negative_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -131,7 +131,7 @@ def ValueModelWeights.multiplicative_negative_sum
   RealInst.coreopsarithNegInst.neg t2
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::multiplicative_total_sum]:
-    Source: 'src/lib.rs', lines 254:4-256:5
+    Source: 'src/lib.rs', lines 255:4-257:5
     Visibility: public -/
 def ValueModelWeights.multiplicative_total_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -143,7 +143,7 @@ def ValueModelWeights.multiplicative_total_sum
   RealInst.coreopsarithAddInst.add t1 t2
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::offset_negative_sum]:
-    Source: 'src/lib.rs', lines 258:4-264:5
+    Source: 'src/lib.rs', lines 259:4-265:5
     Visibility: public -/
 def ValueModelWeights.offset_negative_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -154,7 +154,7 @@ def ValueModelWeights.offset_negative_sum
   else ValueModelWeights.negative_sum RealInst self
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::offset_total_sum]:
-    Source: 'src/lib.rs', lines 266:4-272:5
+    Source: 'src/lib.rs', lines 267:4-273:5
     Visibility: public -/
 def ValueModelWeights.offset_total_sum
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R) :
@@ -165,7 +165,7 @@ def ValueModelWeights.offset_total_sum
   else ValueModelWeights.total_sum RealInst self
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::reply_weight_for]:
-    Source: 'src/lib.rs', lines 274:4-281:5
+    Source: 'src/lib.rs', lines 275:4-282:5
     Visibility: public -/
 def ValueModelWeights.reply_weight_for
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R)
@@ -188,7 +188,7 @@ def ValueModelWeights.reply_weight_for
   else ok self.reply
 
 /-- [value_model::{value_model::ValueModelWeights<R>}::dwell_weight_for]:
-    Source: 'src/lib.rs', lines 283:4-290:5
+    Source: 'src/lib.rs', lines 284:4-291:5
     Visibility: public -/
 def ValueModelWeights.dwell_weight_for
   {R : Type _} (RealInst : Real R) (self : ValueModelWeights R)
@@ -211,7 +211,7 @@ def ValueModelWeights.dwell_weight_for
   else ok self.dwell
 
 /-- [value_model::{impl core::clone::Clone for value_model::PostFusionMultiplier<R>}::clone]:
-    Source: 'src/lib.rs', lines 300:9-300:14
+    Source: 'src/lib.rs', lines 301:9-301:14
     Visibility: public -/
 def PostFusionMultiplier.Insts.CoreCloneClone.clone
   {R : Type _} (corecloneCloneInst : core.clone.Clone R)
@@ -223,7 +223,7 @@ def PostFusionMultiplier.Insts.CoreCloneClone.clone
   ok { author_diversity := t, oon := t1 }
 
 /-- Trait implementation: [value_model::{impl core::clone::Clone for value_model::PostFusionMultiplier<R>}]
-    Source: 'src/lib.rs', lines 300:9-300:14 -/
+    Source: 'src/lib.rs', lines 301:9-301:14 -/
 @[reducible]
 def PostFusionMultiplier.Insts.CoreCloneClone {R : Type _} (corecloneCloneInst
   : core.clone.Clone R) : core.clone.Clone (PostFusionMultiplier R) := {
@@ -231,7 +231,7 @@ def PostFusionMultiplier.Insts.CoreCloneClone {R : Type _} (corecloneCloneInst
 }
 
 /-- Trait implementation: [value_model::{impl core::marker::Copy for value_model::PostFusionMultiplier<R>}]
-    Source: 'src/lib.rs', lines 300:16-300:20 -/
+    Source: 'src/lib.rs', lines 301:16-301:20 -/
 @[reducible]
 def PostFusionMultiplier.Insts.CoreMarkerCopy {R : Type _} (coremarkerCopyInst
   : core.marker.Copy R) : core.marker.Copy (PostFusionMultiplier R) := {
@@ -240,7 +240,7 @@ def PostFusionMultiplier.Insts.CoreMarkerCopy {R : Type _} (coremarkerCopyInst
 }
 
 /-- [value_model::{value_model::PostFusionMultiplier<R>}::combined]:
-    Source: 'src/lib.rs', lines 307:4-309:5
+    Source: 'src/lib.rs', lines 308:4-310:5
     Visibility: public -/
 def PostFusionMultiplier.combined
   {R : Type _} (RealInst : Real R) (self : PostFusionMultiplier R) :
@@ -249,7 +249,7 @@ def PostFusionMultiplier.combined
   RealInst.coreopsarithMulInst.mul self.author_diversity self.oon
 
 /-- [value_model::{value_model::PostFusionMultiplier<R>}::apply]:
-    Source: 'src/lib.rs', lines 311:4-313:5
+    Source: 'src/lib.rs', lines 312:4-314:5
     Visibility: public -/
 def PostFusionMultiplier.apply
   {R : Type _} (RealInst : Real R) (self : PostFusionMultiplier R) (score : R)
@@ -260,7 +260,7 @@ def PostFusionMultiplier.apply
   RealInst.coreopsarithMulInst.mul t self.oon
 
 /-- [value_model::apply]:
-    Source: 'src/lib.rs', lines 316:0-318:1 -/
+    Source: 'src/lib.rs', lines 317:0-319:1 -/
 def apply
   {R : Type _} (RealInst : Real R) (score : Option R) (weight : R) :
   Result R
@@ -270,7 +270,7 @@ def apply
   RealInst.coreopsarithMulInst.mul t1 weight
 
 /-- [value_model::product]:
-    Source: 'src/lib.rs', lines 320:0-322:1 -/
+    Source: 'src/lib.rs', lines 321:0-323:1 -/
 def product
   {R : Type _} (RealInst : Real R) (probability : Option R)
   (conditional_value : Option R) :
@@ -293,7 +293,7 @@ def product
       R residual
 
 /-- [value_model::offset_score]:
-    Source: 'src/lib.rs', lines 595:0-604:1
+    Source: 'src/lib.rs', lines 596:0-605:1
     Visibility: public -/
 def offset_score
   {R : Type _} (RealInst : Real R) (combined_score : R)
@@ -319,7 +319,7 @@ def offset_score
       RealInst.coreopsarithAddInst.add combined_score t1
 
 /-- [value_model::weighted_terms::{impl core::ops::function::FnOnce<(R,), R> for value_model::weighted_terms::{closure#1}<'_0, '_1, R>}::call_once]:
-    Source: 'src/lib.rs', lines 459:27-459:59 -/
+    Source: 'src/lib.rs', lines 460:27-460:59 -/
 def weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR.call_once
   {R : Type _} (RealInst : Real R) (c : weighted_terms.closure_1 R)
   (tupled_args : R) :
@@ -330,7 +330,7 @@ def weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR.call_once
   RealInst.clamp tupled_args t t1
 
 /-- Trait implementation: [value_model::weighted_terms::{impl core::ops::function::FnOnce<(R,), R> for value_model::weighted_terms::{closure#1}<'_0, '_1, R>}]
-    Source: 'src/lib.rs', lines 459:27-459:59 -/
+    Source: 'src/lib.rs', lines 460:27-460:59 -/
 @[reducible]
 def weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR {R : Type _}
   (RealInst : Real R) : core.ops.function.FnOnce (weighted_terms.closure_1 R) R
@@ -341,7 +341,7 @@ def weighted_terms.closure_1.Insts.CoreOpsFunctionFnOnceTupleRR {R : Type _}
 }
 
 /-- [value_model::weighted_terms::{closure}::{impl core::ops::function::FnOnce<(i32,), bool> for value_model::weighted_terms::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, R>}::call_once]:
-    Source: 'src/lib.rs', lines 457:33-457:83 -/
+    Source: 'src/lib.rs', lines 458:33-458:83 -/
 def
   weighted_terms.closure.closure.Insts.CoreOpsFunctionFnOnceTupleI32Bool.call_once
   {R : Type _} (RealInst : Real R) (c : weighted_terms.closure.closure R)
@@ -351,7 +351,7 @@ def
   ok (tupled_args > c.completion_min_video_duration_ms)
 
 /-- Trait implementation: [value_model::weighted_terms::{closure}::{impl core::ops::function::FnOnce<(i32,), bool> for value_model::weighted_terms::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, R>}]
-    Source: 'src/lib.rs', lines 457:33-457:83 -/
+    Source: 'src/lib.rs', lines 458:33-458:83 -/
 @[reducible]
 def weighted_terms.closure.closure.Insts.CoreOpsFunctionFnOnceTupleI32Bool {R :
   Type _} (RealInst : Real R) : core.ops.function.FnOnce
@@ -362,7 +362,7 @@ def weighted_terms.closure.closure.Insts.CoreOpsFunctionFnOnceTupleI32Bool {R :
 }
 
 /-- [value_model::weighted_terms::{impl core::ops::function::FnOnce<(&'_4 R,), bool> for value_model::weighted_terms::{closure}<'_0, '_1, '_2, '_3, R>}::call_once]:
-    Source: 'src/lib.rs', lines 453:16-458:9 -/
+    Source: 'src/lib.rs', lines 454:16-459:9 -/
 def
   weighted_terms.closure.Insts.CoreOpsFunctionFnOnceTupleShared4RBool.call_once
   {R : Type _} (RealInst : Real R) (c : weighted_terms.closure R)
@@ -379,7 +379,7 @@ def
   else ok false
 
 /-- Trait implementation: [value_model::weighted_terms::{impl core::ops::function::FnOnce<(&'_4 R,), bool> for value_model::weighted_terms::{closure}<'_0, '_1, '_2, '_3, R>}]
-    Source: 'src/lib.rs', lines 453:16-458:9 -/
+    Source: 'src/lib.rs', lines 454:16-459:9 -/
 @[reducible]
 def weighted_terms.closure.Insts.CoreOpsFunctionFnOnceTupleShared4RBool {R :
   Type _} (RealInst : Real R) : core.ops.function.FnOnce
@@ -390,7 +390,7 @@ def weighted_terms.closure.Insts.CoreOpsFunctionFnOnceTupleShared4RBool {R :
 }
 
 /-- [value_model::weighted_terms]:
-    Source: 'src/lib.rs', lines 445:0-593:1
+    Source: 'src/lib.rs', lines 446:0-594:1
     Visibility: public -/
 def weighted_terms
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -526,7 +526,7 @@ def weighted_terms
       ])
 
 /-- [value_model::compute_weighted_score]:
-    Source: 'src/lib.rs', lines 406:0-443:1
+    Source: 'src/lib.rs', lines 407:0-444:1
     Visibility: public -/
 def compute_weighted_score
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -598,7 +598,7 @@ def compute_weighted_score
   RealInst.coreopsarithAddInst.add t59 t29
 
 /-- [value_model::time_factor]:
-    Source: 'src/lib.rs', lines 387:0-389:1 -/
+    Source: 'src/lib.rs', lines 388:0-390:1 -/
 def time_factor
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
   (candidate : CandidateScoringInputs R) :
@@ -612,7 +612,7 @@ def time_factor
   RealInst.coreopsarithAddInst.add t t3
 
 /-- [value_model::engage_sum]:
-    Source: 'src/lib.rs', lines 353:0-385:1 -/
+    Source: 'src/lib.rs', lines 354:0-386:1 -/
 def engage_sum
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
   (candidate : CandidateScoringInputs R) :
@@ -679,7 +679,7 @@ def engage_sum
   RealInst.coreopsarithAddInst.add t55 t29
 
 /-- [value_model::skip_score]:
-    Source: 'src/lib.rs', lines 335:0-347:1 -/
+    Source: 'src/lib.rs', lines 336:0-348:1 -/
 def skip_score
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
   (candidate : CandidateScoringInputs R) :
@@ -706,7 +706,7 @@ def skip_score
     else RealInst.one
 
 /-- [value_model::multiplicative_score]:
-    Source: 'src/lib.rs', lines 391:0-403:1 -/
+    Source: 'src/lib.rs', lines 392:0-404:1 -/
 def multiplicative_score
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
   (candidate : CandidateScoringInputs R) :
@@ -726,7 +726,7 @@ def multiplicative_score
     offset_score RealInst t5 weights
 
 /-- [value_model::fuse_heads]:
-    Source: 'src/lib.rs', lines 324:0-333:1
+    Source: 'src/lib.rs', lines 325:0-334:1
     Visibility: public -/
 def fuse_heads
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -740,7 +740,7 @@ def fuse_heads
     offset_score RealInst t weights
 
 /-- [value_model::unoffset_score]:
-    Source: 'src/lib.rs', lines 606:0-615:1
+    Source: 'src/lib.rs', lines 607:0-616:1
     Visibility: public -/
 def unoffset_score
   {R : Type _} (RealInst : Real R) (weighted_score : R)
@@ -764,7 +764,7 @@ def unoffset_score
     else RealInst.coreopsarithSubInst.sub weighted_score t1
 
 /-- [value_model::diversity_multiplier]:
-    Source: 'src/lib.rs', lines 617:0-619:1
+    Source: 'src/lib.rs', lines 618:0-620:1
     Visibility: public -/
 def diversity_multiplier
   {R : Type _} (RealInst : Real R) (decay_factor : R) (floor : R)
@@ -778,7 +778,7 @@ def diversity_multiplier
   RealInst.coreopsarithAddInst.add t3 floor
 
 /-- [value_model::oon_applies]:
-    Source: 'src/lib.rs', lines 621:0-630:1
+    Source: 'src/lib.rs', lines 622:0-631:1
     Visibility: public -/
 def oon_applies
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -798,7 +798,7 @@ def oon_applies
     else ok true
 
 /-- [value_model::class_factor_score]:
-    Source: 'src/lib.rs', lines 632:0-658:1
+    Source: 'src/lib.rs', lines 633:0-659:1
     Visibility: public -/
 def class_factor_score
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -888,7 +888,7 @@ def class_factor_score
         R residual
 
 /-- [value_model::add_exploration_bonus]:
-    Source: 'src/lib.rs', lines 660:0-665:1
+    Source: 'src/lib.rs', lines 661:0-666:1
     Visibility: public -/
 def add_exploration_bonus
   {R : Type _} (RealInst : Real R) (weighted : R) (bonus : R)
@@ -905,7 +905,7 @@ def add_exploration_bonus
     offset_score RealInst t2 weights
 
 /-- [value_model::score_lt]:
-    Source: 'src/lib.rs', lines 687:0-689:1 -/
+    Source: 'src/lib.rs', lines 692:0-694:1 -/
 def score_lt
   {R : Type _} (RealInst : Real R) (a : R) (b : R) (total : Bool) :
   Result Bool
@@ -915,12 +915,13 @@ def score_lt
   else RealInst.corecmpPartialOrdInst.lt a b
 
 /-- [value_model::indices_by_score_desc]: loop body 1:
-    Source: 'src/lib.rs', lines 1:0-680:9 -/
+    Source: 'src/lib.rs', lines 1:0-685:9 -/
 @[rust_loop_body]
 def indices_by_score_desc_loop0_loop0.body
   {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool)
-  (order : alloc.vec.Vec Std.Usize) (i : Std.Usize) (pos : Std.Usize) :
-  Result (ControlFlow Std.Usize Std.Usize)
+  (i : Std.Usize) (order : alloc.vec.Vec Std.Usize) (pos : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.Usize) × Std.Usize) ((alloc.vec.Vec
+    Std.Usize) × Std.Usize))
   := do
   if pos > 0#usize
   then
@@ -932,25 +933,33 @@ def indices_by_score_desc_loop0_loop0.body
     let t1 ← Slice.index_usize scores i
     let b ← score_lt RealInst t t1 total
     if b
-    then ok (cont i1)
-    else ok (done pos)
-  else ok (done pos)
+    then
+      let i3 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+          order i1
+      let (_, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+          Std.Usize) order pos
+      let order1 := index_mut_back i3
+      ok (cont (order1, i1))
+    else ok (done (order, pos))
+  else ok (done (order, pos))
 
 /-- [value_model::indices_by_score_desc]: loop 1:
-    Source: 'src/lib.rs', lines 1:0-680:9 -/
+    Source: 'src/lib.rs', lines 1:0-685:9 -/
 @[rust_loop]
 def indices_by_score_desc_loop0_loop0
   {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool)
   (order : alloc.vec.Vec Std.Usize) (i : Std.Usize) (pos : Std.Usize) :
-  Result Std.Usize
+  Result ((alloc.vec.Vec Std.Usize) × Std.Usize)
   := do
   loop
-    (fun pos1 => indices_by_score_desc_loop0_loop0.body RealInst scores total
-      order i pos1)
-    pos
+    (fun (order1, pos1) => indices_by_score_desc_loop0_loop0.body RealInst
+      scores total i order1 pos1)
+    (order, pos)
 
 /-- [value_model::indices_by_score_desc]: loop body 0:
-    Source: 'src/lib.rs', lines 1:0-683:5 -/
+    Source: 'src/lib.rs', lines 1:0-688:5 -/
 @[rust_loop_body]
 def indices_by_score_desc_loop0.body
   {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool)
@@ -961,16 +970,21 @@ def indices_by_score_desc_loop0.body
   let i1 := Slice.len scores
   if i < i1
   then
-    let pos := alloc.vec.Vec.len order
-    let pos1 ←
-      indices_by_score_desc_loop0_loop0 RealInst scores total order i pos
-    let order1 ← alloc.vec.Vec.insert order pos1 i
-    let i2 ← i + 1#usize
-    ok (cont (order1, i2))
+    let order1 ← alloc.vec.Vec.push order i
+    let i2 := alloc.vec.Vec.len order1
+    let pos ← i2 - 1#usize
+    let (order2, pos1) ←
+      indices_by_score_desc_loop0_loop0 RealInst scores total order1 i pos
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        order2 pos1
+    let i3 ← i + 1#usize
+    let order3 := index_mut_back i
+    ok (cont (order3, i3))
   else ok (done order)
 
 /-- [value_model::indices_by_score_desc]: loop 0:
-    Source: 'src/lib.rs', lines 1:0-683:5 -/
+    Source: 'src/lib.rs', lines 1:0-688:5 -/
 @[rust_loop]
 def indices_by_score_desc_loop0
   {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool)
@@ -983,7 +997,7 @@ def indices_by_score_desc_loop0
     (order, i)
 
 /-- [value_model::indices_by_score_desc]:
-    Source: 'src/lib.rs', lines 672:0-685:1 -/
+    Source: 'src/lib.rs', lines 675:0-690:1 -/
 @[reducible]
 def indices_by_score_desc
   {R : Type _} (RealInst : Real R) (scores : Slice R) (total : Bool) :
@@ -993,7 +1007,7 @@ def indices_by_score_desc
     Std.Usize) 0#usize
 
 /-- [value_model::author_pool_counts]: loop body 0:
-    Source: 'src/lib.rs', lines 700:4-703:5
+    Source: 'src/lib.rs', lines 705:4-708:5
     Visibility: public -/
 @[rust_loop_body]
 def author_pool_counts_loop0.body
@@ -1011,7 +1025,7 @@ def author_pool_counts_loop0.body
   else ok (done counts)
 
 /-- [value_model::author_pool_counts]: loop 0:
-    Source: 'src/lib.rs', lines 700:4-703:5
+    Source: 'src/lib.rs', lines 705:4-708:5
     Visibility: public -/
 @[rust_loop]
 def author_pool_counts_loop0
@@ -1024,7 +1038,7 @@ def author_pool_counts_loop0
     (counts, i)
 
 /-- [value_model::author_pool_counts]: loop body 2:
-    Source: 'src/lib.rs', lines 710:8-715:9
+    Source: 'src/lib.rs', lines 715:8-720:9
     Visibility: public -/
 @[rust_loop_body]
 def author_pool_counts_loop1_loop0.body
@@ -1046,7 +1060,7 @@ def author_pool_counts_loop1_loop0.body
   else ok (done k)
 
 /-- [value_model::author_pool_counts]: loop 2:
-    Source: 'src/lib.rs', lines 710:8-715:9
+    Source: 'src/lib.rs', lines 715:8-720:9
     Visibility: public -/
 @[rust_loop]
 def author_pool_counts_loop1_loop0
@@ -1060,7 +1074,7 @@ def author_pool_counts_loop1_loop0
     (k, prev)
 
 /-- [value_model::author_pool_counts]: loop body 1:
-    Source: 'src/lib.rs', lines 705:4-718:5
+    Source: 'src/lib.rs', lines 710:4-723:5
     Visibility: public -/
 @[rust_loop_body]
 def author_pool_counts_loop1.body
@@ -1088,7 +1102,7 @@ def author_pool_counts_loop1.body
   else ok (done counts)
 
 /-- [value_model::author_pool_counts]: loop 1:
-    Source: 'src/lib.rs', lines 705:4-718:5
+    Source: 'src/lib.rs', lines 710:4-723:5
     Visibility: public -/
 @[rust_loop]
 def author_pool_counts_loop1
@@ -1102,7 +1116,7 @@ def author_pool_counts_loop1
     (counts, j)
 
 /-- [value_model::author_pool_counts]:
-    Source: 'src/lib.rs', lines 695:0-720:1
+    Source: 'src/lib.rs', lines 700:0-725:1
     Visibility: public -/
 def author_pool_counts
   {R : Type _} (RealInst : Real R) (author_ids : Slice Std.U64)
@@ -1115,7 +1129,7 @@ def author_pool_counts
   author_pool_counts_loop1 author_ids indexed counts 0#usize
 
 /-- [value_model::post_fusion_multipliers]: loop body 0:
-    Source: 'src/lib.rs', lines 734:8-737:9
+    Source: 'src/lib.rs', lines 739:8-742:9
     Visibility: public -/
 @[rust_loop_body]
 def post_fusion_multipliers_loop0.body
@@ -1134,7 +1148,7 @@ def post_fusion_multipliers_loop0.body
   else ok (done author_ids)
 
 /-- [value_model::post_fusion_multipliers]: loop 0:
-    Source: 'src/lib.rs', lines 734:8-737:9
+    Source: 'src/lib.rs', lines 739:8-742:9
     Visibility: public -/
 @[rust_loop]
 def post_fusion_multipliers_loop0
@@ -1148,7 +1162,7 @@ def post_fusion_multipliers_loop0
     (author_ids, i)
 
 /-- [value_model::post_fusion_multipliers]: loop body 1:
-    Source: 'src/lib.rs', lines 740:8-747:9
+    Source: 'src/lib.rs', lines 745:8-752:9
     Visibility: public -/
 @[rust_loop_body]
 def post_fusion_multipliers_loop1.body
@@ -1171,7 +1185,7 @@ def post_fusion_multipliers_loop1.body
   else ok (done author_diversity)
 
 /-- [value_model::post_fusion_multipliers]: loop 1:
-    Source: 'src/lib.rs', lines 740:8-747:9
+    Source: 'src/lib.rs', lines 745:8-752:9
     Visibility: public -/
 @[rust_loop]
 def post_fusion_multipliers_loop1
@@ -1186,7 +1200,7 @@ def post_fusion_multipliers_loop1
     (author_diversity, i)
 
 /-- [value_model::post_fusion_multipliers]: loop body 2:
-    Source: 'src/lib.rs', lines 1:0-769:5
+    Source: 'src/lib.rs', lines 1:0-774:5
     Visibility: public -/
 @[rust_loop_body]
 def post_fusion_multipliers_loop2.body
@@ -1282,7 +1296,7 @@ def post_fusion_multipliers_loop2.body
   else ok (done out)
 
 /-- [value_model::post_fusion_multipliers]: loop 2:
-    Source: 'src/lib.rs', lines 1:0-769:5
+    Source: 'src/lib.rs', lines 1:0-774:5
     Visibility: public -/
 @[rust_loop]
 def post_fusion_multipliers_loop2
@@ -1306,7 +1320,7 @@ def post_fusion_multipliers_loop2
     (out, i2)
 
 /-- [value_model::post_fusion_multipliers]: loop body 3:
-    Source: 'src/lib.rs', lines 750:8-753:9
+    Source: 'src/lib.rs', lines 755:8-758:9
     Visibility: public -/
 @[rust_loop_body]
 def post_fusion_multipliers_loop3.body
@@ -1325,7 +1339,7 @@ def post_fusion_multipliers_loop3.body
   else ok (done author_diversity)
 
 /-- [value_model::post_fusion_multipliers]: loop 3:
-    Source: 'src/lib.rs', lines 750:8-753:9
+    Source: 'src/lib.rs', lines 755:8-758:9
     Visibility: public -/
 @[rust_loop]
 def post_fusion_multipliers_loop3
@@ -1340,7 +1354,7 @@ def post_fusion_multipliers_loop3
     (author_diversity, i)
 
 /-- [value_model::post_fusion_multipliers]: loop body 4:
-    Source: 'src/lib.rs', lines 1:0-769:5
+    Source: 'src/lib.rs', lines 1:0-774:5
     Visibility: public -/
 @[rust_loop_body]
 def post_fusion_multipliers_loop4.body
@@ -1436,7 +1450,7 @@ def post_fusion_multipliers_loop4.body
   else ok (done out)
 
 /-- [value_model::post_fusion_multipliers]: loop 4:
-    Source: 'src/lib.rs', lines 1:0-769:5
+    Source: 'src/lib.rs', lines 1:0-774:5
     Visibility: public -/
 @[rust_loop]
 def post_fusion_multipliers_loop4
@@ -1460,7 +1474,7 @@ def post_fusion_multipliers_loop4
     (out, i2)
 
 /-- [value_model::post_fusion_multipliers]:
-    Source: 'src/lib.rs', lines 724:0-771:1
+    Source: 'src/lib.rs', lines 729:0-776:1
     Visibility: public -/
 def post_fusion_multipliers
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -1530,7 +1544,7 @@ def post_fusion_multipliers
       (PostFusionMultiplier R)) 0#usize
 
 /-- [value_model::compute_value_scores_with_adjustment]: loop body 0:
-    Source: 'src/lib.rs', lines 836:4-843:5
+    Source: 'src/lib.rs', lines 841:4-848:5
     Visibility: public -/
 @[rust_loop_body]
 def compute_value_scores_with_adjustment_loop0.body
@@ -1564,7 +1578,7 @@ def compute_value_scores_with_adjustment_loop0.body
   else ok (done (weights, weighted))
 
 /-- [value_model::compute_value_scores_with_adjustment]: loop 0:
-    Source: 'src/lib.rs', lines 836:4-843:5
+    Source: 'src/lib.rs', lines 841:4-848:5
     Visibility: public -/
 @[rust_loop]
 def compute_value_scores_with_adjustment_loop0
@@ -1579,7 +1593,7 @@ def compute_value_scores_with_adjustment_loop0
     (weighted, i)
 
 /-- [value_model::compute_value_scores_with_adjustment]: loop body 1:
-    Source: 'src/lib.rs', lines 1:0-855:9
+    Source: 'src/lib.rs', lines 1:0-860:9
     Visibility: public -/
 @[rust_loop_body]
 def compute_value_scores_with_adjustment_loop1.body
@@ -1730,7 +1744,7 @@ def compute_value_scores_with_adjustment_loop1.body
   else ok (done pre_offset_scaled)
 
 /-- [value_model::compute_value_scores_with_adjustment]: loop 1:
-    Source: 'src/lib.rs', lines 1:0-855:9
+    Source: 'src/lib.rs', lines 1:0-860:9
     Visibility: public -/
 @[rust_loop]
 def compute_value_scores_with_adjustment_loop1
@@ -1755,7 +1769,7 @@ def compute_value_scores_with_adjustment_loop1
     (pre_offset_scaled, i2)
 
 /-- [value_model::compute_value_scores_with_adjustment]: loop body 2:
-    Source: 'src/lib.rs', lines 1:0-866:5
+    Source: 'src/lib.rs', lines 1:0-871:5
     Visibility: public -/
 @[rust_loop_body]
 def compute_value_scores_with_adjustment_loop2.body
@@ -1837,7 +1851,7 @@ def compute_value_scores_with_adjustment_loop2.body
   else ok (done base)
 
 /-- [value_model::compute_value_scores_with_adjustment]: loop 2:
-    Source: 'src/lib.rs', lines 1:0-866:5
+    Source: 'src/lib.rs', lines 1:0-871:5
     Visibility: public -/
 @[rust_loop]
 def compute_value_scores_with_adjustment_loop2
@@ -1860,7 +1874,7 @@ def compute_value_scores_with_adjustment_loop2
     (base, i2)
 
 /-- [value_model::compute_value_scores_with_adjustment]: loop body 3:
-    Source: 'src/lib.rs', lines 1:0-878:5
+    Source: 'src/lib.rs', lines 1:0-883:5
     Visibility: public -/
 @[rust_loop_body]
 def compute_value_scores_with_adjustment_loop3.body
@@ -1960,7 +1974,7 @@ def compute_value_scores_with_adjustment_loop3.body
   else ok (done scores)
 
 /-- [value_model::compute_value_scores_with_adjustment]: loop 3:
-    Source: 'src/lib.rs', lines 1:0-878:5
+    Source: 'src/lib.rs', lines 1:0-883:5
     Visibility: public -/
 @[rust_loop]
 def compute_value_scores_with_adjustment_loop3
@@ -1986,7 +2000,7 @@ def compute_value_scores_with_adjustment_loop3
     (scores, i2)
 
 /-- [value_model::compute_value_scores_with_adjustment]:
-    Source: 'src/lib.rs', lines 825:0-880:1
+    Source: 'src/lib.rs', lines 830:0-885:1
     Visibility: public -/
 def compute_value_scores_with_adjustment
   {R : Type _} {F : Type _} (RealInst : Real R)
@@ -2097,7 +2111,7 @@ def compute_value_scores_with_adjustment
     ok { weighted, scores }
 
 /-- [value_model::lift_at::{impl core::ops::function::FnOnce<(u32,), (usize, usize)> for value_model::lift_at::{closure}<'_0>}::call_once]:
-    Source: 'src/lib.rs', lines 821:32-821:57 -/
+    Source: 'src/lib.rs', lines 826:32-826:57 -/
 def lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize.call_once
   (c : lift_at.closure) (tupled_args : Std.U32) :
   Result (Std.Usize × Std.Usize)
@@ -2106,7 +2120,7 @@ def lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize.call_once
   ok (c, i)
 
 /-- Trait implementation: [value_model::lift_at::{impl core::ops::function::FnOnce<(u32,), (usize, usize)> for value_model::lift_at::{closure}<'_0>}]
-    Source: 'src/lib.rs', lines 821:32-821:57 -/
+    Source: 'src/lib.rs', lines 826:32-826:57 -/
 @[reducible]
 def lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize :
   core.ops.function.FnOnce lift_at.closure Std.U32 (Std.Usize × Std.Usize)
@@ -2116,7 +2130,7 @@ def lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize :
 }
 
 /-- [value_model::lift_at]:
-    Source: 'src/lib.rs', lines 820:0-822:1 -/
+    Source: 'src/lib.rs', lines 825:0-827:1 -/
 def lift_at
   (i : Std.Usize) (cold_start_lift_to_rank : Option Std.U32) :
   Result (Option (Std.Usize × Std.Usize))
@@ -2126,7 +2140,7 @@ def lift_at
     cold_start_lift_to_rank i
 
 /-- [value_model::first_cold_start_lift]: loop body 0:
-    Source: 'src/lib.rs', lines 1:0-812:5 -/
+    Source: 'src/lib.rs', lines 1:0-817:5 -/
 @[rust_loop_body]
 def first_cold_start_lift_loop.body
   {R : Type _} (candidates : Slice (CandidateScoringInputs R)) (i : Std.Usize)
@@ -2145,7 +2159,7 @@ def first_cold_start_lift_loop.body
   else ok (done i)
 
 /-- [value_model::first_cold_start_lift]: loop 0:
-    Source: 'src/lib.rs', lines 1:0-812:5 -/
+    Source: 'src/lib.rs', lines 1:0-817:5 -/
 @[rust_loop]
 def first_cold_start_lift_loop
   {R : Type _} (candidates : Slice (CandidateScoringInputs R)) (i : Std.Usize)
@@ -2157,7 +2171,7 @@ def first_cold_start_lift_loop
     i
 
 /-- [value_model::first_cold_start_lift]:
-    Source: 'src/lib.rs', lines 808:0-818:1 -/
+    Source: 'src/lib.rs', lines 813:0-823:1 -/
 def first_cold_start_lift
   {R : Type _} (RealInst : Real R)
   (candidates : Slice (CandidateScoringInputs R)) :
@@ -2172,7 +2186,7 @@ def first_cold_start_lift
   else ok none
 
 /-- [value_model::apply_cold_start_decisions]: loop body 0:
-    Source: 'src/lib.rs', lines 792:4-795:5
+    Source: 'src/lib.rs', lines 797:4-800:5
     Visibility: public -/
 @[rust_loop_body]
 def apply_cold_start_decisions_loop.body
@@ -2190,7 +2204,7 @@ def apply_cold_start_decisions_loop.body
   else ok (done effective)
 
 /-- [value_model::apply_cold_start_decisions]: loop 0:
-    Source: 'src/lib.rs', lines 792:4-795:5
+    Source: 'src/lib.rs', lines 797:4-800:5
     Visibility: public -/
 @[rust_loop]
 def apply_cold_start_decisions_loop
@@ -2204,7 +2218,7 @@ def apply_cold_start_decisions_loop
     (effective, i)
 
 /-- [value_model::apply_cold_start_decisions]:
-    Source: 'src/lib.rs', lines 786:0-804:1
+    Source: 'src/lib.rs', lines 791:0-809:1
     Visibility: public -/
 def apply_cold_start_decisions
   {R : Type _} (RealInst : Real R) (scores : Slice R)
@@ -2237,7 +2251,7 @@ def apply_cold_start_decisions
     else ok effective
 
 /-- [value_model::compute_value_scores::{impl core::ops::function::FnOnce<(&'_4 [R],), alloc::vec::Vec<R>> for value_model::compute_value_scores::{closure}<'_0, '_1, '_2, '_3, R>}::call_once]:
-    Source: 'src/lib.rs', lines 778:67-780:5 -/
+    Source: 'src/lib.rs', lines 783:67-785:5 -/
 def
   compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec.call_once
   {R : Type _} (RealInst : Real R) (c : compute_value_scores.closure R)
@@ -2247,7 +2261,7 @@ def
   apply_cold_start_decisions RealInst tupled_args c
 
 /-- Trait implementation: [value_model::compute_value_scores::{impl core::ops::function::FnOnce<(&'_4 [R],), alloc::vec::Vec<R>> for value_model::compute_value_scores::{closure}<'_0, '_1, '_2, '_3, R>}]
-    Source: 'src/lib.rs', lines 778:67-780:5 -/
+    Source: 'src/lib.rs', lines 783:67-785:5 -/
 @[reducible]
 def
   compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec
@@ -2259,7 +2273,7 @@ def
 }
 
 /-- [value_model::compute_value_scores]:
-    Source: 'src/lib.rs', lines 773:0-781:1
+    Source: 'src/lib.rs', lines 778:0-786:1
     Visibility: public -/
 def compute_value_scores
   {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
@@ -2270,5 +2284,209 @@ def compute_value_scores
   compute_value_scores_with_adjustment RealInst
     (compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec
     RealInst) weights ctx candidates candidates
+
+/-- [value_model::{impl core::clone::Clone for value_model::EngagementIneligible}::clone]:
+    Source: 'src/lib.rs', lines 898:9-898:14
+    Visibility: public -/
+def EngagementIneligible.Insts.CoreCloneClone.clone
+  (self : EngagementIneligible) : Result EngagementIneligible := do
+  ok self
+
+/-- Trait implementation: [value_model::{impl core::clone::Clone for value_model::EngagementIneligible}]
+    Source: 'src/lib.rs', lines 898:9-898:14 -/
+@[reducible]
+def EngagementIneligible.Insts.CoreCloneClone : core.clone.Clone
+  EngagementIneligible := {
+  clone := EngagementIneligible.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [value_model::{impl core::marker::Copy for value_model::EngagementIneligible}]
+    Source: 'src/lib.rs', lines 898:16-898:20 -/
+@[reducible]
+def EngagementIneligible.Insts.CoreMarkerCopy : core.marker.Copy
+  EngagementIneligible := {
+  cloneInst := EngagementIneligible.Insts.CoreCloneClone
+}
+
+/-- [value_model::top_by_weighted]: loop body 0:
+    Source: 'src/lib.rs', lines 1:0-915:5
+    Visibility: public -/
+@[rust_loop_body]
+def top_by_weighted_loop.body
+  (limit : Std.Usize) (order : alloc.vec.Vec Std.Usize)
+  (top : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.Usize) × Std.Usize) (alloc.vec.Vec
+    Std.Usize))
+  := do
+  let i1 := alloc.vec.Vec.len order
+  if i < i1
+  then
+    if i < limit
+    then
+      let i2 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+          order i
+      let top1 ← alloc.vec.Vec.push top i2
+      let i3 ← i + 1#usize
+      ok (cont (top1, i3))
+    else ok (done top)
+  else ok (done top)
+
+/-- [value_model::top_by_weighted]: loop 0:
+    Source: 'src/lib.rs', lines 1:0-915:5
+    Visibility: public -/
+@[rust_loop]
+def top_by_weighted_loop
+  (limit : Std.Usize) (order : alloc.vec.Vec Std.Usize)
+  (top : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  loop
+    (fun (top1, i1) => top_by_weighted_loop.body limit order top1 i1)
+    (top, i)
+
+/-- [value_model::top_by_weighted]:
+    Source: 'src/lib.rs', lines 908:0-917:1
+    Visibility: public -/
+def top_by_weighted
+  {R : Type _} (RealInst : Real R) (weighted : Slice R) (limit : Std.Usize) :
+  Result (alloc.vec.Vec Std.Usize)
+  := do
+  let order ← indices_by_score_desc RealInst weighted true
+  top_by_weighted_loop limit order (alloc.vec.Vec.new Std.Usize) 0#usize
+
+/-- [value_model::exclude_ineligible_heads]:
+    Source: 'src/lib.rs', lines 922:0-939:1
+    Visibility: public -/
+def exclude_ineligible_heads
+  {R : Type _} (payload : EngagementIneligible) (scores : PhoenixScores R) :
+  Result ((Array Bool 3#usize) × (PhoenixScores R))
+  := do
+  let scores1 ←
+    if payload.reply
+    then ok { scores with reply_score := none }
+    else ok scores
+  let scores2 ←
+    if payload.share
+    then
+      ok
+        {
+          scores1
+            with
+            share_score := none,
+            share_via_dm_score := none,
+            share_via_copy_link_score := none
+        }
+    else ok scores1
+  if payload.click
+  then
+    ok (Array.make 3#usize [ payload.reply, payload.share, payload.click ],
+      { scores2 with click_score := none, click_dwell_time := none })
+  else
+    ok (Array.make 3#usize [ payload.reply, payload.share, payload.click ],
+      scores2)
+
+/-- [value_model::score_fresh_request]: loop body 0:
+    Source: 'src/lib.rs', lines 957:4-960:5
+    Visibility: public -/
+@[rust_loop_body]
+def score_fresh_request_loop0.body
+  {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
+  (candidates : Slice (CandidateScoringInputs R)) («local» : alloc.vec.Vec R)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec R) × Std.Usize) (alloc.vec.Vec R))
+  := do
+  let i1 := Slice.len candidates
+  if i < i1
+  then
+    let csi ← Slice.index_usize candidates i
+    let t ← fuse_heads RealInst weights csi
+    let local1 ← alloc.vec.Vec.push «local» t
+    let i2 ← i + 1#usize
+    ok (cont (local1, i2))
+  else ok (done «local»)
+
+/-- [value_model::score_fresh_request]: loop 0:
+    Source: 'src/lib.rs', lines 957:4-960:5
+    Visibility: public -/
+@[rust_loop]
+def score_fresh_request_loop0
+  {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
+  (candidates : Slice (CandidateScoringInputs R)) («local» : alloc.vec.Vec R)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec R)
+  := do
+  loop
+    (fun (local1, i1) => score_fresh_request_loop0.body RealInst weights
+      candidates local1 i1)
+    («local», i)
+
+/-- [value_model::score_fresh_request]: loop body 1:
+    Source: 'src/lib.rs', lines 1:0-969:5
+    Visibility: public -/
+@[rust_loop_body]
+def score_fresh_request_loop1.body
+  {R : Type _} (labels : Slice EngagementIneligible)
+  (top : alloc.vec.Vec Std.Usize)
+  (candidates : Slice (CandidateScoringInputs R)) (j : Std.Usize) :
+  Result (ControlFlow ((Slice (CandidateScoringInputs R)) × Std.Usize) (Slice
+    (CandidateScoringInputs R)))
+  := do
+  let i := alloc.vec.Vec.len top
+  if j < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize) top
+        j
+    let i2 := Slice.len candidates
+    let candidates1 ←
+      if i1 < i2
+      then
+        let i3 := Slice.len labels
+        if i1 < i3
+        then
+          do
+          let ei ← Slice.index_usize labels i1
+          let (csi, index_mut_back) ← Slice.index_mut_usize candidates i1
+          let (_, ps) ← exclude_ineligible_heads ei csi.phoenix_scores
+          ok (index_mut_back { csi with phoenix_scores := ps })
+        else ok candidates
+      else ok candidates
+    let j1 ← j + 1#usize
+    ok (cont (candidates1, j1))
+  else ok (done candidates)
+
+/-- [value_model::score_fresh_request]: loop 1:
+    Source: 'src/lib.rs', lines 1:0-969:5
+    Visibility: public -/
+@[rust_loop]
+def score_fresh_request_loop1
+  {R : Type _} (candidates : Slice (CandidateScoringInputs R))
+  (labels : Slice EngagementIneligible) (top : alloc.vec.Vec Std.Usize)
+  (j : Std.Usize) :
+  Result (Slice (CandidateScoringInputs R))
+  := do
+  loop
+    (fun (candidates1, j1) => score_fresh_request_loop1.body labels top
+      candidates1 j1)
+    (candidates, j)
+
+/-- [value_model::score_fresh_request]:
+    Source: 'src/lib.rs', lines 948:0-971:1
+    Visibility: public -/
+def score_fresh_request
+  {R : Type _} (RealInst : Real R) (weights : ValueModelWeights R)
+  (ctx : QueryScoringContext R) (candidates : Slice (CandidateScoringInputs R))
+  (labels : Slice EngagementIneligible) (limit : Std.Usize) :
+  Result ((ValueScores R) × (Slice (CandidateScoringInputs R)))
+  := do
+  let «local» ←
+    score_fresh_request_loop0 RealInst weights candidates (alloc.vec.Vec.new R)
+      0#usize
+  let s := alloc.vec.Vec.deref «local»
+  let top ← top_by_weighted RealInst s limit
+  let candidates1 ← score_fresh_request_loop1 candidates labels top 0#usize
+  let vs ← compute_value_scores RealInst weights ctx candidates1
+  ok (vs, candidates1)
 
 end value_model

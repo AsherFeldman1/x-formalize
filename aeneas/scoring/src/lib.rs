@@ -4,6 +4,7 @@
 //!   xai-value-model/inputs.rs          (CandidateScoringInputs, ClassFactors, QueryScoringContext)
 //!   xai-value-model/weights.rs:1-142   (ValueModelWeights and its sums)
 //!   xai-value-model/scoring.rs:8-499 (all but `set_user_video_continuation`)
+//!   and the fresh-request flow around it (see the end of the file)
 //!
 //! Aeneas has no model of floating point, so every `f64` is a type parameter
 //! `R: Real` (REWRITE, everywhere): `R` has `f64`'s operators, and the `f64`
@@ -669,16 +670,20 @@ pub fn add_exploration_bonus<R: Real>(weighted: R, bonus: R, weights: &ValueMode
 /// the two `sort_by` calls in scoring.rs, which are stable too, so they agree
 /// whenever the comparison is a total preorder: always for `total_cmp`, and
 /// for `partial_cmp(..).unwrap_or(Ordering::Equal)` when no score is NaN.
+/// It shifts rather than calling `Vec::insert`, whose Aeneas model rejects
+/// inserting at the end, which Rust allows.
 fn indices_by_score_desc<R: Real>(scores: &[R], total: bool) -> Vec<usize> {
     let mut order: Vec<usize> = Vec::new();
     let mut i = 0;
     while i < scores.len() {
-        // Insert `i` after every index whose score is at least as large.
-        let mut pos = order.len();
+        // Place `i` after every index whose score is at least as large.
+        order.push(i);
+        let mut pos = order.len() - 1;
         while pos > 0 && score_lt(scores[order[pos - 1]], scores[i], total) {
+            order[pos] = order[pos - 1];
             pos -= 1;
         }
-        order.insert(pos, i);
+        order[pos] = i;
         i += 1;
     }
     order
@@ -877,4 +882,90 @@ where
         i += 1;
     }
     ValueScores { weighted, scores }
+}
+
+// ---- the fresh-request flow around the scorer ------------------------------
+//
+// On a fresh For You request (no cached scores), home-mixer's VMRanker scores
+// every candidate locally, fetches safety labels for only the top
+// `EngagementLabelsMaxCandidates` (default 200) by that local score, and sends
+// the labels to vm-ranker, which drops the heads a PROMOTES_REPLIES,
+// PROMOTES_SHARES or PROMOTES_CLICKS label marks before computing the value
+// scores. Sources: home-mixer/scorers/vm_ranker.rs:141-207 and
+// vm_ranker_engagement_labels.rs:9-28, vm-ranker/scoring/value_model.rs:186-269.
+
+/// home-mixer/scorers/vm_ranker_engagement_labels.rs:9-14
+#[derive(Clone, Copy)]
+pub struct EngagementIneligible {
+    pub reply: bool,
+    pub share: bool,
+    pub click: bool,
+}
+
+/// home-mixer/scorers/vm_ranker.rs:201-206. REWRITE: the stable `sort_by`
+/// with `total_cmp` is `indices_by_score_desc(.., true)`, and `truncate` a
+/// loop.
+pub fn top_by_weighted<R: Real>(weighted: &[R], limit: usize) -> Vec<usize> {
+    let order = indices_by_score_desc(weighted, true);
+    let mut top: Vec<usize> = Vec::new();
+    let mut i = 0;
+    while i < order.len() && i < limit {
+        top.push(order[i]);
+        i += 1;
+    }
+    top
+}
+
+/// vm-ranker/scoring/value_model.rs:216-240. REWRITE: takes the flags rather
+/// than the candidate whose payload carries them (the early returns for an
+/// empty or undecodable payload are the all-false flags).
+pub fn exclude_ineligible_heads<R>(
+    payload: EngagementIneligible,
+    scores: &mut PhoenixScores<R>,
+) -> [bool; 3] {
+    if payload.reply {
+        scores.reply_score = None;
+    }
+    if payload.share {
+        scores.share_score = None;
+        scores.share_via_dm_score = None;
+        scores.share_via_copy_link_score = None;
+    }
+    if payload.click {
+        scores.click_score = None;
+        scores.click_dwell_time = None;
+    }
+    [payload.reply, payload.share, payload.click]
+}
+
+/// MODEL of the flow above, for candidates with no cached `weighted_score`:
+/// `labels[i]` is what the safety-label store holds for candidate `i`, and
+/// only the top `limit` by `fuse_heads` see it. It assumes home-mixer and
+/// vm-ranker build the same inputs and weights (by default they read the same
+/// parameters, and the weight perturbation is off), and indexes labels by
+/// candidate where upstream keys them by source post, so a repost of a
+/// top-`limit` post would share its labels upstream.
+pub fn score_fresh_request<R: Real>(
+    weights: &ValueModelWeights<R>,
+    ctx: &QueryScoringContext<R>,
+    candidates: &mut [CandidateScoringInputs<R>],
+    labels: &[EngagementIneligible],
+    limit: usize,
+) -> ValueScores<R> {
+    let mut local: Vec<R> = Vec::new();
+    let mut i = 0;
+    while i < candidates.len() {
+        local.push(fuse_heads(weights, &candidates[i]));
+        i += 1;
+    }
+    let top = top_by_weighted(&local, limit);
+    let mut j = 0;
+    while j < top.len() {
+        let i = top[j];
+        if i < candidates.len() && i < labels.len() {
+            exclude_ineligible_heads(labels[i], &mut candidates[i].phoenix_scores);
+        }
+        j += 1;
+    }
+    compute_value_scores(weights, ctx, candidates)
 }

@@ -196,8 +196,19 @@ applies the new-author lift, author diversity and the out-of-network discount
 type parameter `R: Real` with `f64`'s operators and the `f64` methods the code
 calls. Otherwise bodies are verbatim except where marked `REWRITE`: iterator
 chains become index loops, and the two `sort_by` calls become one stable
-insertion sort, which agrees with them because both are stable. It is
-extracted to [`aeneas/lean/ValueModel`](aeneas/lean/ValueModel/);
+insertion sort, which agrees with them because both are stable. (The sort
+shifts instead of calling `Vec::insert`: Aeneas's model of `insert` rejects
+inserting at the end, which Rust allows.)
+
+The crate also models what happens around the scorer on a fresh For You
+request (`score_fresh_request`): home-mixer scores every post locally, fetches
+safety labels for only the top 200 by that score, and vm-ranker drops the
+reply, share or click predictions of a post labeled PROMOTES_REPLIES,
+PROMOTES_SHARES or PROMOTES_CLICKS before scoring. `top_by_weighted` and
+`exclude_ineligible_heads` are copied from home-mixer and vm-ranker; the
+composition is a model, whose assumptions are listed in its doc comment.
+
+It is extracted to [`aeneas/lean/ValueModel`](aeneas/lean/ValueModel/);
 `FunsExternal.lean` defines by hand the six std functions Aeneas leaves
 opaque (`Option::map_or`, `Option::filter`, `Option`'s `==` and `?`,
 `bool`'s `!=`).
@@ -205,15 +216,36 @@ opaque (`Option::map_or`, `Option::filter`, `Option`'s `==` and `?`,
 [`tests/differential.rs`](aeneas/scoring/tests/differential.rs) compiles the
 unmodified upstream files next to the generic copy at `R = f64` and checks
 they agree bit for bit: every per-post function on 200,000 random inputs
-(signed zeros, infinities and NaN included) and the batch functions on 40,000
-random feeds. NaNs match any NaN, and feeds with NaN scores are skipped for
-the two sorts: Rust leaves a NaN's sign unspecified (RFC 3514), so upstream's
-own sort order is then unspecified. CI runs it.
+(signed zeros, infinities and NaN included), the batch functions on 40,000
+random feeds, and the fresh-request flow, assembled from the upstream pieces,
+on 20,000 random requests. NaNs match any NaN, and feeds with NaN scores are
+skipped for the sorts: Rust leaves a NaN's sign unspecified (RFC 3514), so
+upstream's own sort order is then unspecified. CI runs it.
 
 ```sh
 scripts/fetch-upstream.sh
 cd aeneas/scoring && cargo test --release --features f64
 ```
+
+Proved so far, on the extracted code:
+
+- [`Laws.lean`](aeneas/lean/ValueModel/Laws.lean) states what the number type
+  must satisfy: a total preorder that arithmetic never reverses. Real numbers
+  satisfy it, and so does `f64` on runs with no NaN.
+  `offset_score_mono`: the squash of negative scores into `[0, 0.001)` keeps
+  order.
+- [`Negative.lean`](aeneas/lean/ValueModel/Negative.lean),
+  `compute_weighted_score_anti`: raising any of the five negative-feedback
+  predictions (not interested, block, mute, report, not dwelled) never raises
+  a post's weighted score, when their weights are `≤ 0`, as the defaults are.
+- [`LabelWindow.lean`](aeneas/lean/ValueModel/LabelWindow.lean),
+  `more_reports_escape_the_label_window`: across the whole fresh-request flow
+  that guarantee fails. On a 301-post feed with the default weights, raising
+  one engagement-bait post's report prediction from 1.0% to 1.2% pushes it out
+  of the top 200, so its label is never fetched: its final score goes from
+  0.00089 to 1.693 and its rank from 301st to 201st. Checked with
+  `native_decide` at `R = Float` (which trusts Lean's compiler); the bits match
+  what the differential test prints for X's unmodified code.
 
 ## Checking it yourself
 

@@ -433,3 +433,166 @@ fn batch_scoring_matches_upstream() {
     }
     assert!(compared > 15_000, "only {compared} full batches compared");
 }
+
+// ---- the fresh-request flow -------------------------------------------------
+
+/// home-mixer/scorers/vm_ranker.rs:201-206, verbatim.
+fn top_by_weighted(weighted: &[f64], limit: usize) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..weighted.len()).collect();
+    order.sort_by(|&a, &b| weighted[b].total_cmp(&weighted[a]));
+    order.truncate(limit);
+    order
+}
+
+/// vm-ranker/scoring/value_model.rs:223-239, verbatim after the payload decode.
+fn exclude_ineligible_heads(payload: g::EngagementIneligible, scores: &mut phoenix_scores::PhoenixScores) -> [bool; 3] {
+    if payload.reply {
+        scores.reply_score = None;
+    }
+    if payload.share {
+        scores.share_score = None;
+        scores.share_via_dm_score = None;
+        scores.share_via_copy_link_score = None;
+    }
+    if payload.click {
+        scores.click_score = None;
+        scores.click_dwell_time = None;
+    }
+    [payload.reply, payload.share, payload.click]
+}
+
+/// The flow `g::score_fresh_request` models, assembled from the upstream
+/// pieces: local `fuse_heads`, labels for the top `limit`, heads dropped,
+/// `compute_value_scores`.
+fn fresh_request_upstream(
+    w: &weights::ValueModelWeights,
+    ctx: &inputs::QueryScoringContext,
+    cands: &mut [inputs::CandidateScoringInputs],
+    labels: &[g::EngagementIneligible],
+    limit: usize,
+) -> scoring::ValueScores {
+    let local: Vec<f64> = cands.iter().map(|c| scoring::fuse_heads(w, c)).collect();
+    for i in top_by_weighted(&local, limit) {
+        exclude_ineligible_heads(labels[i], &mut cands[i].phoenix_scores);
+    }
+    scoring::compute_value_scores(w, ctx, cands)
+}
+
+#[test]
+fn fresh_request_matches_upstream() {
+    let mut rng = Gen(0x5eed_f00d_cafe_0001, true);
+    let mut compared = 0;
+    for case in 0..20_000 {
+        let n = rng.below(12) as usize;
+        let w = random_weights(&mut rng);
+        let ctx = inputs::QueryScoringContext {
+            effective_oon_weight: finite(&mut rng),
+            oon_factors: random_factors(&mut rng),
+            in_network_factors: random_factors(&mut rng),
+        };
+        let mut cs: Vec<inputs::CandidateScoringInputs> = (0..n)
+            .map(|_| inputs::CandidateScoringInputs { weighted_score: None, cold_start_lift_to_rank: None, ..random_candidate(&mut rng) })
+            .collect();
+        let labels: Vec<g::EngagementIneligible> = (0..n)
+            .map(|_| g::EngagementIneligible { reply: rng.b(), share: rng.b(), click: rng.b() })
+            .collect();
+        let limit = rng.below(n as u64 + 2) as usize;
+
+        let local: Vec<f64> = (0..n).map(|_| finite(&mut rng)).collect();
+        assert_eq!(top_by_weighted(&local, limit), g::top_by_weighted(&local, limit), "case {case}");
+
+        let mut gcs: Vec<g::CandidateScoringInputs<f64>> = cs.iter().map(to_generic_candidate).collect();
+        let (gw, gctx) = (to_generic_weights(&w), g::QueryScoringContext {
+            effective_oon_weight: ctx.effective_oon_weight,
+            oon_factors: to_generic_factors(&ctx.oon_factors),
+            in_network_factors: to_generic_factors(&ctx.in_network_factors),
+        });
+        let u = fresh_request_upstream(&w, &ctx, &mut cs, &labels, limit);
+        if u.weighted.iter().chain(&u.scores).any(|x| x.is_nan()) {
+            continue;
+        }
+        let v = g::score_fresh_request(&gw, &gctx, &mut gcs, &labels, limit);
+        for (a, b) in u.scores.iter().zip(&v.scores).chain(u.weighted.iter().zip(&v.weighted)) {
+            assert!(same(*a, *b), "case {case}: {:?} vs {:?}", u.scores, v.scores);
+        }
+        assert_eq!(u.scores.len(), v.scores.len());
+        compared += 1;
+    }
+    assert!(compared > 10_000, "only {compared} requests compared");
+}
+
+/// vm-ranker's default weights (vm-ranker/params.rs; the 30 head weights have
+/// the same defaults in home-mixer/params/param.rs) and query context.
+pub fn default_weights() -> weights::ValueModelWeights {
+    weights::ValueModelWeights {
+        favorite: 0.708, reply: 5.0, retweet: 1.0, photo_expand: 0.05, video_open: 0.0,
+        click: 0.274, open_link: 0.2, profile_click: 0.0, vqv: 0.0, share: 2.118,
+        share_via_dm: 5.0, share_via_copy_link: 20.0, dwell: 0.05, quote: 5.0,
+        quoted_click: 0.05, quoted_vqv: 0.0, follow_author: 4.0, post_unexplored: 0.015,
+        post_video: 0.0, grok_analyze: 0.0, completion: 0.0,
+        completion_min_video_duration_ms: 30_000, not_interested: -55.72, block_author: -31.2,
+        mute_author: -58.8, report: -234.0, not_dwelled: -0.02, cont_dwell_time: 0.0075,
+        cont_click_dwell_time: 0.385, min_video_duration_ms: 10_000,
+        bidirectional_follow_reply_weight_boost: 15.0,
+        enable_author_diversity: true, author_diversity_decay: 0.5, author_diversity_floor: 0.25,
+        oon_rescore_in_network_replies_retweets: true,
+        ..Default::default()
+    }
+}
+
+/// A feed of 301 in-network posts from 301 different authors: 199 strong
+/// posts, one pivot, the bait post, and 100 weak posts. Only the bait post
+/// carries a PROMOTES_REPLIES label, and its report prediction is `report`.
+pub fn label_window_feed(report: f64) -> (Vec<inputs::CandidateScoringInputs>, Vec<g::EngagementIneligible>, usize) {
+    let post = |author: u64, reply: f64, report: Option<f64>| inputs::CandidateScoringInputs {
+        phoenix_scores: phoenix_scores::PhoenixScores { reply_score: Some(reply), report_score: report, ..Default::default() },
+        author_id: author,
+        in_network: Some(true),
+        ..Default::default()
+    };
+    let mut cs = Vec::new();
+    let mut labels = Vec::new();
+    let none = g::EngagementIneligible { reply: false, share: false, click: false };
+    for a in 0..199 {
+        cs.push(post(a, 0.8, None));
+        labels.push(none);
+    }
+    cs.push(post(199, 0.4, None));
+    labels.push(none);
+    cs.push(post(200, 0.9, Some(report)));
+    labels.push(g::EngagementIneligible { reply: true, ..none });
+    for a in 201..301 {
+        cs.push(post(a, 0.2, None));
+        labels.push(none);
+    }
+    (cs, labels, 200)
+}
+
+fn rank_of(scores: &[f64], i: usize) -> usize {
+    1 + scores.iter().filter(|&&s| s > scores[i]).count()
+}
+
+/// The bait post's report prediction goes from 1.0% to 1.2%. Its local score
+/// drops below the pivot's, out of the top 200, so its label is never fetched
+/// and its reply prediction counts: its final score rises from ~0.0009 to
+/// ~1.69, from last place to 201st. Upstream and the generic copy agree.
+#[test]
+fn more_reports_escape_the_label_window() {
+    let w = default_weights();
+    let ctx = inputs::QueryScoringContext { effective_oon_weight: 0.75, ..Default::default() };
+    let gw = to_generic_weights(&w);
+    let gctx = g::QueryScoringContext { effective_oon_weight: 0.75, oon_factors: None, in_network_factors: None };
+    let bait = 200;
+    let mut out = Vec::new();
+    for report in [0.010, 0.012] {
+        let (mut cs, labels, limit) = label_window_feed(report);
+        let mut gcs: Vec<_> = cs.iter().map(to_generic_candidate).collect();
+        let u = fresh_request_upstream(&w, &ctx, &mut cs, &labels, limit);
+        let v = g::score_fresh_request(&gw, &gctx, &mut gcs, &labels, limit);
+        assert!(u.scores.iter().zip(&v.scores).all(|(a, b)| same(*a, *b)));
+        eprintln!("report {report}: score {} ({:#018x}) rank {} of {}", u.scores[bait], u.scores[bait].to_bits(), rank_of(&u.scores, bait), u.scores.len());
+        out.push((u.scores[bait], rank_of(&u.scores, bait)));
+    }
+    assert!(out[1].0 > 1000.0 * out[0].0);
+    assert_eq!((out[0].1, out[1].1), (301, 201));
+}
