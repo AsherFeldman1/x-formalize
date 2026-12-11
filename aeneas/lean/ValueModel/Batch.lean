@@ -410,4 +410,134 @@ theorem author_pool_counts_spec {I : Real R} (L : Laws I) (ids : Slice U64) (sco
     (by rw [counts_post]; simp [poolCountsPrefix])
   simpa [indexed_post] using r_post
 
+/-! ## The cold-start lift -/
+
+/-- Post `j`'s requested rank, if it has one. -/
+def liftRank (cs : List (CandidateScoringInputs R)) (j : Nat) : Option Nat :=
+  (cs[j]?.bind (·.cold_start_lift_to_rank)).map (·.val)
+
+/-- What `first_cold_start_lift` returns: the first post carrying a lift, with
+its target rank. -/
+def LiftOf (cs : List (CandidateScoringInputs R)) : Option (Nat × Nat) → Prop
+  | none => ∀ j, liftRank cs j = none
+  | some (i, k) => liftRank cs i = some k ∧ ∀ j < i, liftRank cs j = none
+
+theorem first_loop_spec (cands : Slice (CandidateScoringInputs R)) (i : Usize)
+    (hi : i.val ≤ cands.length) (hnone : ∀ j < i.val, liftRank cands.val j = none) :
+    first_cold_start_lift_loop cands i ⦃ r => r.val ≤ cands.length ∧
+      (∀ j < r.val, liftRank cands.val j = none) ∧
+      (r.val < cands.length → liftRank cands.val r.val ≠ none) ⦄ := by
+  unfold first_cold_start_lift_loop
+  apply loop.spec_decr_nat (fun (q : Usize) => cands.length - q.val)
+    (fun q => q.val ≤ cands.length ∧ ∀ j < q.val, liftRank cands.val j = none)
+  · rintro q ⟨hq, hn⟩
+    unfold first_cold_start_lift_loop.body
+    step*
+    · have hlq : liftRank cands.val q.val = csi.cold_start_lift_to_rank.map (·.val) := by
+        simp [liftRank, List.getElem?_eq_getElem (show q.val < cands.val.length by scalar_tac), csi_post]
+      refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+      intro j hj
+      rcases (show j < q.val ∨ j = q.val by scalar_tac) with h | h
+      · exact hn j h
+      · rename_i hb; subst h; rw [hlq]; simp_all
+    · have hlq : liftRank cands.val q.val = csi.cold_start_lift_to_rank.map (·.val) := by
+        simp [liftRank, List.getElem?_eq_getElem (show q.val < cands.val.length by scalar_tac), csi_post]
+      refine ⟨hq, hn, fun _ => ?_⟩
+      have hb : ¬ csi.cold_start_lift_to_rank.isNone = true := by assumption
+      rw [hlq]; simpa using hb
+  · exact ⟨hi, hnone⟩
+
+theorem liftRank_lt {cs : List (CandidateScoringInputs R)} {j k : Nat} (h : liftRank cs j = some k) :
+    j < cs.length := by
+  by_contra hc
+  simp [liftRank, List.getElem?_eq_none (show cs.length ≤ j by omega)] at h
+
+@[step]
+theorem first_cold_start_lift_spec {I : Real R} (cands : Slice (CandidateScoringInputs R)) :
+    first_cold_start_lift I cands ⦃ r => LiftOf cands.val (r.map (fun p => (p.1.val, p.2.val))) ⦄ := by
+  unfold first_cold_start_lift
+  step with first_loop_spec cands 0#usize (by simp) (by simp)
+  have hn := i_post1
+  have hf := i_post2
+  split
+  · step*
+    have hlq : liftRank cands.val i.val = csi.cold_start_lift_to_rank.map (·.val) := by
+      simp [liftRank, List.getElem?_eq_getElem (show i.val < cands.val.length by scalar_tac), csi_post]
+    have hne := hf (by scalar_tac)
+    rw [hlq] at hne
+    unfold lift_at
+    cases hc : csi.cold_start_lift_to_rank with
+    | none => simp [hc] at hne
+    | some k =>
+      simp only [core.option.Option.map, lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize,
+        lift_at.closure.Insts.CoreOpsFunctionFnOnceTupleU32PairUsizeUsize.call_once]
+      simp only [lift]
+      refine WP.spec_bind (Pₘ := fun m => m = (i, UScalar.cast .Usize k)) ?_ ?_
+      · exact WP.spec_bind (Pₘ := fun x => x = UScalar.cast .Usize k) (by simp) (by intro x hx; simp [hx])
+      · rintro m rfl
+        rw [WP.spec_ok]
+        show LiftOf _ (some (i.val, (UScalar.cast .Usize k).val))
+        refine ⟨?_, hn⟩
+        rw [hlq, hc]; simp
+  · step*
+    intro j
+    by_cases hj : j < i.val
+    · exact hn j hj
+    · simp [liftRank, List.getElem?_eq_none (show cands.val.length ≤ j by scalar_tac)]
+
+/-- `apply_cold_start_decisions`: the lifted post's score becomes at least the
+score at its target rank (in the descending order); nothing else changes. -/
+def coldStart {I : Real R} (L : Laws I) (s : List R) : Option (Nat × Nat) → List R
+  | none => s
+  | some (idx, k) =>
+    if k < s.length then
+      s.set idx (L.max (s.getD idx L.zero) (s.getD ((insSort L.totalLt s).getD k 0) L.zero))
+    else s
+
+@[step]
+theorem apply_cold_start_decisions_spec {I : Real R} (L : Laws I) (scores : Slice R)
+    (cands : Slice (CandidateScoringInputs R)) (hlen : cands.length = scores.length) :
+    apply_cold_start_decisions I scores cands ⦃ r =>
+      ∃ lift, LiftOf cands.val lift ∧ r.val = coldStart L scores.val lift ⦄ := by
+  unfold apply_cold_start_decisions
+  step with copy_loop_spec scores (alloc.vec.Vec.new R) 0#usize (by simp) (by simp [alloc.vec.Vec.new])
+  step with first_cold_start_lift_spec cands
+  rcases lift with _ | ⟨idx, rank⟩
+  · simp only [WP.spec_ok]
+    exact ⟨none, lift_post, by simp [coldStart, effective_post]⟩
+  · simp only
+    replace lift_post : LiftOf cands.val (some (idx.val, rank.val)) := lift_post
+    have hidx : idx.val < scores.length := by
+      have := liftRank_lt lift_post.1; scalar_tac
+    simp only [uncurry_apply_pair]
+    refine WP.spec_mono (P₀ := fun r => r.val = coldStart L scores.val (some (idx.val, rank.val))) ?_
+      (fun r hr => ⟨_, lift_post, hr⟩)
+    split
+    · step with indices_by_score_desc_spec L scores true
+      have hrp : ranked.val.map (·.val) = insSort L.totalLt scores.val := by simpa using ranked_post
+      have hperm := insSort_perm L.totalLt scores.val
+      rw [← hrp] at hperm
+      have hrl : ranked.val.length = scores.val.length := by simpa using hperm.length_eq
+      have hin : ∀ (h : rank.val < ranked.val.length), (ranked.val[rank.val]).val < scores.val.length := by
+        intro h
+        have := hperm.mem_iff.1 (List.mem_map_of_mem (f := (·.val)) (List.getElem_mem h))
+        simpa using this
+      step*
+      · have hi1 : i1.val < scores.val.length := by rw [i1_post]; exact hin (by scalar_tac)
+        have hrk : rank.val < scores.val.length := by scalar_tac
+        simp only [L.max_eq, bind_tc_ok]
+        step*
+        simp only [coldStart, Slice.length] at *
+        rw [if_pos hrk, index_mut_back_post, alloc.vec.Vec.set_val_eq, effective_post]
+        congr 2
+        · simp [t_post, effective_post, List.getD_eq_getElem?_getD,
+            List.getElem?_eq_getElem (show idx.val < scores.val.length by scalar_tac)]
+        · have hr : (insSort L.totalLt scores.val).getD rank.val 0 = i1.val := by
+            rw [← hrp, i1_post]
+            simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show rank.val < ranked.val.length by omega)]
+          rw [hr, t1_post]
+          simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi1]
+    · simp only [WP.spec_ok, coldStart]
+      rw [ite_eq_right_of_eq_false _ _ (by simp; scalar_tac), effective_post]
+
 end value_model
