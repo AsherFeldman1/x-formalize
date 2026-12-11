@@ -6,10 +6,10 @@ import XFormalize.Visibility.Levels
 
 `timelineHomeRecommendations_stricter` is proved about the model's
 `evaluateFast`. `fold_post_fast_evaluates` shows the extracted Rust computes
-`evaluateFast`. Together: run the extracted `fold_post` for the follow feed's
+`evaluateFast`. Together: run the extracted `fold_post` for the `TIMELINE_HOME`
 level and for the recommendations level, with the same rules seeing the same
-request, and the recommendations verdict either equals the follow-feed verdict
-or withholds the post by a drop rule that the follow feed's level does not have.
+request, and the recommendations verdict either equals the `TIMELINE_HOME` verdict
+or withholds the post by a drop rule that `TIMELINE_HOME` does not have.
 -/
 
 open Aeneas Aeneas.Std Result

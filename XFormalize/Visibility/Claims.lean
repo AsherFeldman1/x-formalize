@@ -41,7 +41,7 @@ posts from accounts the viewer does not follow "can only drop … The same post
 is allowed to a follower." In `rules/levels.rs`, `TIMELINE_HOME_RECOMMENDATIONS`
 extends `TIMELINE_HOME`'s user and post lists with drops.
 
-Claim: the recommendations verdict is the follow-feed verdict, or the post is
+Claim: the recommendations verdict is the `TIMELINE_HOME` verdict, or the post is
 withheld by one of the inserted drop rules. This must hold after `gated` re-sorts both levels by
 severity. Both levels are evaluated on the same data: a rule shared by the two
 lists has the same truth and contribution in each. The failed-hydrator sets may

@@ -6,14 +6,14 @@ import XFormalize.Visibility.FailOpen
 
 Proof of `RecommendationsStricter`, in two parts.
 
-1. *Simulation.* Fold the follow-feed rules and the recommendations rules
+1. *Simulation.* Fold the `TIMELINE_HOME` rules and the recommendations rules
    side by side. Until an extra drop fires, both states agree on the terminal
    verdict and on every decision slot. They can differ only in bookkeeping
    (defaults and experiment exposures), which never feeds back into a
    verdict. Once an extra drop fires, the recommendations state is withheld
    by that drop for good.
 2. *Sorting.* `gated` stably re-sorts both levels by severity. Stability
-   keeps the follow-feed rules in the same relative order inside the
+   keeps the `TIMELINE_HOME` rules in the same relative order inside the
    recommendations list, so after sorting the latter is still the former
    with drops inserted.
 -/
@@ -42,7 +42,7 @@ def WithheldByDrop (E : Row P Leaf → Prop) (S : List (Row P Leaf)) (t : Option
     Prop :=
   ∃ r ∈ S, E r ∧ r.kind = .drop ∧ ∃ w, t = some (.withheld ⟨w, r.id, r.name⟩)
 
-/-- The recommendations fold state `sr` tracks the follow-feed state `sh`, or
+/-- The recommendations fold state `sr` tracks the `TIMELINE_HOME` state `sh`, or
 a drop in `S` satisfying `E` has already withheld the post. -/
 def Sim (E : Row P Leaf → Prop) (S : List (Row P Leaf)) (sh sr : Folded P) : Prop :=
   (sh.terminal = sr.terminal ∧ SameSlots sh.decision sr.decision) ∨
@@ -329,7 +329,8 @@ theorem DropExtension.gated {home rec : List (Row P Leaf)} (h : DropExtension E 
 /-! ## The theorem -/
 
 /-- **Recommendations are only ever stricter.** For posts from accounts you
-don't follow, the verdict is the one you would get in your follow feed, or
+don't follow, the verdict is the one a followed account's post gets
+(`TIMELINE_HOME`), or
 the post is withheld by one of the inserted drop rules. -/
 theorem recommendationsStricter : RecommendationsStricter (P := P) (Leaf := Leaf) := by
   intro E applies hasMustHave failedH failedR userH postH userR postR hu hp

@@ -13,9 +13,9 @@ in production.
 
 | X says | Theorem | Where |
 |---|---|---|
-| Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, and given the same request data, the rule engine's verdict for a recommended post is exactly its follow-feed verdict, or the post is withheld by one of the 25 drop rules that `TIMELINE_HOME_RECOMMENDATIONS` adds and `TIMELINE_HOME` does not have (NSFW, spam, impersonation, DMCA, …). `extracted_stricter` states the same about the Aeneas extraction of the Rust engine. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean), extracted in [`Claim.lean`](aeneas/lean/VfEngine/Claim.lean) |
+| Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, and given the same request data, the rule engine's verdict for a recommended post is exactly its `TIMELINE_HOME` verdict (the level For You uses for posts from accounts you follow), or the post is withheld by one of the 25 drop rules that `TIMELINE_HOME_RECOMMENDATIONS` adds and `TIMELINE_HOME` does not have (NSFW, spam, impersonation, DMCA, …). `extracted_stricter` states the same about the Aeneas extraction of the Rust engine. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean), extracted in [`Claim.lean`](aeneas/lean/VfEngine/Claim.lean) |
 | "Whether a post can be shown at all is decided separately, by visibility-filtering." | **Not when the check itself fails.** `failed_lookup_survives`: a post whose visibility lookup returned an error is never removed by the feed's two visibility filters (`VFFilter`, `AncillaryVFFilter`). `outage_keeps_everything`: if every call to visibility-filtering fails (service down, deadline passed), those filters remove nothing. By contrast, `unanswered_post_removed`: a post the service *answers around* is marked `NotEvaluated` and dropped. | [`HomeMixer/VfStage.lean`](XFormalize/HomeMixer/VfStage.lean) |
-| The "why was this hidden" explanation reflects the real decision. X tests the whole explanation path with randomized tests (`proptest/why_differential.rs`). | `why_agrees`: for the rule engine itself (`fold_post`), the tracing evaluation behind the explanation returns exactly the evaluation serving uses, for every rule list, context and experiment assignment: the same verdict, fail-open report and completeness. Data loading, quoted posts and the RPC layer are not covered. | [`Visibility/Why.lean`](XFormalize/Visibility/Why.lean) |
+| (Not stated in X's README.) The "why was this hidden" explanation reflects the real decision. X tests the whole explanation path with randomized tests (`proptest/why_differential.rs`). | `why_agrees`: for the rule engine itself (`fold_post`), the tracing evaluation behind the explanation returns exactly the evaluation serving uses, for every rule list, context and experiment assignment: the same verdict, fail-open report and completeness. Data loading, quoted posts and the RPC layer are not covered. | [`Visibility/Why.lean`](XFormalize/Visibility/Why.lean) |
 | (Not stated by X.) | `failOpenReported`: when a post is shown, the reported fail-open defaults are exactly the data sources whose failure some rule fell back on. An internal-consistency guarantee: nothing the engine falls back on goes unreported. | [`Visibility/FailOpen.lean`](XFormalize/Visibility/FailOpen.lean) |
 | "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | `candidate_isolation`: any stack of layers whose masks allow at most "history, plus yourself" isolates each candidate. This is a general lemma: X's mask builder (`make_attention_mask`) is not yet transcribed. `candidateSet_breaks_isolation`: the transcribed mask of the `candidate_set_attention` option (off by default) lets one candidate's score depend on another's. | [`Isolation/`](XFormalize/Isolation/) |
 
@@ -52,7 +52,10 @@ check" below.
   The fail-closed path exists, used only for partial answers (`chunk_results`,
   whose tests are named `…_fails_closed`), and the server itself turns its own
   failed lookups into drops (`Verdict::lookup_failed`, `models/verdict.rs:351`).
-  Only the client's handling of a failed call fails open.
+  Only the client's handling of a failed call fails open. The pattern is the
+  pipeline framework's: query and candidate hydrators that fail are logged and
+  skipped (`candidate-pipeline/candidate_pipeline.rs:265-268`, `hydrator.rs:61-65`),
+  so any filter that removes posts only on positive evidence keeps them.
 
   Caveats. Retries live in the unpublished `xai_x_rpc` library. The service
   also defines a `TIMELINE_HOME_HYDRATION` level (`rules/levels.rs:387`),
@@ -60,7 +63,7 @@ check" below.
   supports but home-mixer never calls. It carries takedown and author-state drops and may be a later
   check outside this repository. The claim is about the published code.
 
-- **Errors on related posts are ignored too.** `should_drop_ancillary` drops a
+- **Errors on related posts are ignored too** (read from the code; `ancillary` is abstract in the model, so this is not proved). `should_drop_ancillary` drops a
   candidate when its quoted, retweeted or ancestor post must be dropped, but
   skips a related post whose lookup failed (`vf_candidate_hydrator.rs:148,
   156, 162-164`).

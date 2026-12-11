@@ -340,8 +340,8 @@ pub struct Experiment(pub u32);
 
 /// `ExperimentSet` as the fold sees it through `context.experiments()`
 /// (rules/experiment.rs:118-126): which experiments apply to this request, and
-/// the exposures recorded so far. Upstream records exposures in an atomic
-/// bitset; here they are a log.
+/// the exposures recorded so far. REWRITE: upstream records exposures in an
+/// atomic bitset; here they are a log.
 pub struct Experiments {
     pub on: Vec<Experiment>,
     pub exposed: Vec<Experiment>,
@@ -445,7 +445,7 @@ fn is_false(truth: Truth) -> bool {
     }
 }
 
-/// `#[derive(Clone)]` for `Decision`, expanded by hand: Aeneas has no model of
+/// REWRITE: `#[derive(Clone)]` for `Decision`, expanded by hand: Aeneas has no model of
 /// `Option::clone`, so the `Option` layer is a `match`.
 fn clone_option<T: Clone>(o: &Option<T>) -> Option<T> {
     match o {
@@ -470,7 +470,7 @@ pub struct Folded {
     pub terminal: Option<Verdict>,
 }
 
-/// `#[derive(Default)]` for `Folded`, expanded by hand: Aeneas has no model of
+/// REWRITE: `#[derive(Default)]` for `Folded`, expanded by hand: Aeneas has no model of
 /// `Option::default`.
 impl Default for Folded {
     fn default() -> Self {
@@ -698,7 +698,7 @@ pub struct Decision {
     defaults: Defaults,
 }
 
-/// `#[derive(Default)]` for `Decision`, expanded by hand (see `Folded`).
+/// REWRITE: `#[derive(Default)]` for `Decision`, expanded by hand (see `Folded`).
 impl Default for Decision {
     fn default() -> Self {
         Decision {

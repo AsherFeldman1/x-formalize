@@ -33,7 +33,7 @@ variable {P : Payloads} {Leaf : Type}
 rule of `levels.rs` in one request: user rules through `instU`, post rules
 through `instP`, each respecting action kinds. Then a post from an account the
 viewer doesn't follow either gets exactly the verdict it would get in the
-follow feed (`TIMELINE_HOME`), or is withheld by a drop rule that
+level For You uses for accounts you follow (`TIMELINE_HOME`), or is withheld by a drop rule that
 `TIMELINE_HOME_RECOMMENDATIONS` adds and `TIMELINE_HOME` does not have. -/
 theorem timelineHomeRecommendations_stricter (instU instP : RuleSpec → Row P Leaf)
     (hU : RespectsKinds instU) (hP : RespectsKinds instP) (applies : Nat → Bool)
