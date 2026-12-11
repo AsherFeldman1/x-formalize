@@ -291,7 +291,9 @@ fn to_generic_factors(f: &Option<inputs::ClassFactors>) -> Option<g::ClassFactor
     f.map(|f| g::ClassFactors { engagement: f.engagement, dwell_time: f.dwell_time })
 }
 
-/// Identical bits, so `-0.0` differs from `0.0`; NaNs must match too.
+/// Identical bits, so `-0.0` differs from `0.0`. Any NaN matches any NaN:
+/// Rust leaves the sign and payload of a NaN result unspecified (RFC 3514), and
+/// on x86 the compiler may commute operands so a different NaN propagates.
 fn same(a: f64, b: f64) -> bool { a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()) }
 
 #[test]
@@ -411,16 +413,17 @@ fn batch_scoring_matches_upstream() {
         for (a, b) in u.iter().zip(&v) {
             assert!(same(a.author_diversity, b.author_diversity) && same(a.oon, b.oon), "case {case}: post_fusion_multipliers");
         }
-        // `total_cmp` is total, so the cold-start lift agrees with NaN too.
-        let any: Vec<f64> = (0..n).map(|_| rng.f()).collect();
+        // The cold-start lift sorts with `total_cmp`, which orders NaNs by
+        // their sign, and that sign is unspecified (see `same`): NaN-free.
+        let any: Vec<f64> = (0..n).map(|_| finite(rng)).collect();
         let u = scoring::apply_cold_start_decisions(&any, &cs);
         let v = g::apply_cold_start_decisions(&any, &gcs);
         assert!(u.len() == v.len() && u.iter().zip(&v).all(|(a, b)| same(*a, *b)), "case {case}: apply_cold_start_decisions: {u:?} vs {v:?}");
 
-        // The whole batch. Diversity orders by the fused scores, so compare
-        // only when none is NaN.
+        // The whole batch. The lift and diversity both sort the scores, so
+        // compare only when none is NaN.
         let u = scoring::compute_value_scores(&w, &ctx, &cs);
-        if u.weighted.iter().chain(&u.scores).any(|x| x.is_nan()) && w.enable_author_diversity {
+        if u.weighted.iter().chain(&u.scores).any(|x| x.is_nan()) {
             continue;
         }
         let v = g::compute_value_scores(&gw, &gctx, &gcs);
@@ -428,5 +431,5 @@ fn batch_scoring_matches_upstream() {
         assert!(u.scores.len() == v.scores.len() && u.scores.iter().zip(&v.scores).all(|(a, b)| same(*a, *b)), "case {case}: scores: {:?} vs {:?}", u.scores, v.scores);
         compared += 1;
     }
-    assert!(compared > 25_000, "only {compared} full batches compared");
+    assert!(compared > 15_000, "only {compared} full batches compared");
 }

@@ -206,8 +206,9 @@ opaque (`Option::map_or`, `Option::filter`, `Option`'s `==` and `?`,
 unmodified upstream files next to the generic copy at `R = f64` and checks
 they agree bit for bit: every per-post function on 200,000 random inputs
 (signed zeros, infinities and NaN included) and the batch functions on 40,000
-random feeds. The one exception is diversity's sort with NaN scores, whose
-order upstream is unspecified. CI runs it.
+random feeds. NaNs match any NaN, and feeds with NaN scores are skipped for
+the two sorts: Rust leaves a NaN's sign unspecified (RFC 3514), so upstream's
+own sort order is then unspecified. CI runs it.
 
 ```sh
 scripts/fetch-upstream.sh
