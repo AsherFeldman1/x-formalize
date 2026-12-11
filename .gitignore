@@ -4,3 +4,6 @@
 /aeneas/engine/*.llbc
 /aeneas/engine/Cargo.lock
 /aeneas/lean/.lake/
+/aeneas/scoring/target/
+/aeneas/scoring/*.llbc
+/aeneas/scoring/Cargo.lock

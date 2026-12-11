@@ -1,0 +1,21 @@
+[package]
+name = "value_model"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+# `impl Real for f64`, for the differential test. Off when Charon extracts.
+f64 = []
+
+[[test]]
+name = "differential"
+required-features = ["f64"]
+
+# Only for tests/differential.rs, which compiles the unmodified upstream files.
+[dev-dependencies]
+rustc-hash = { path = "stubs/rustc_hash" }
+md5 = { path = "stubs/md5" }

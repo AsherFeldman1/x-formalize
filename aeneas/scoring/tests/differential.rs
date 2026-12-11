@@ -1,0 +1,356 @@
+//! Differential test: the generic scorer in src/lib.rs, at `R = f64`, against
+//! the unmodified upstream xai-value-model files at the ranking pin, bit for
+//! bit, on random inputs. Run `scripts/fetch-upstream.sh` first.
+#![allow(dead_code, clippy::all)]
+
+#[path = "../../../vendor/x-algorithm-ranking/xai-value-model/inputs.rs"]
+mod inputs;
+#[path = "../../../vendor/x-algorithm-ranking/xai-value-model/phoenix_scores.rs"]
+mod phoenix_scores;
+#[path = "../../../vendor/x-algorithm-ranking/xai-value-model/weights.rs"]
+mod weights;
+mod scoring {
+    include!("../../../vendor/x-algorithm-ranking/xai-value-model/scoring.rs");
+
+    // The upstream functions the generic copy has but upstream keeps private.
+    pub fn x_class_factor_score(
+        w: &ValueModelWeights,
+        ctx: &QueryScoringContext,
+        c: &CandidateScoringInputs,
+        s: f64,
+    ) -> Option<f64> {
+        class_factor_score(w, ctx, c, s)
+    }
+    pub fn x_add_exploration_bonus(w: f64, bonus: f64, weights: &ValueModelWeights) -> f64 {
+        add_exploration_bonus(w, bonus, weights)
+    }
+    pub fn x_oon_applies(w: &ValueModelWeights, c: &CandidateScoringInputs) -> bool {
+        oon_applies(w, c)
+    }
+    pub const X_MIN_SKIP_BASE: f64 = MIN_SKIP_BASE;
+}
+
+use value_model as g;
+
+// `impl Real for f64` is in src/lib.rs behind the `f64` feature (orphan rule).
+
+/// xorshift64*: no external crates.
+struct Gen(u64);
+impl Gen {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        self.0.wrapping_mul(0x2545F4914F6CDD1D)
+    }
+    fn below(&mut self, n: u64) -> u64 { self.next() % n }
+    fn unit(&mut self) -> f64 { (self.next() >> 11) as f64 / (1u64 << 53) as f64 }
+    /// Mostly ordinary values, with signed zeros, infinities and NaN mixed in.
+    fn f(&mut self) -> f64 {
+        match self.below(40) {
+            0 => 0.0,
+            1 => -0.0,
+            2 => f64::INFINITY,
+            3 => f64::NEG_INFINITY,
+            4 => f64::NAN,
+            5 => 1.0,
+            6 => 0.001,
+            7 => -0.001,
+            8..=19 => self.unit(),
+            20..=29 => (self.unit() - 0.5) * 4.0,
+            30..=35 => (self.unit() - 0.5) * 600.0,
+            _ => (self.unit() - 0.5) * 1e-6,
+        }
+    }
+    fn opt_f(&mut self) -> Option<f64> { if self.below(5) == 0 { None } else { Some(self.f()) } }
+    fn b(&mut self) -> bool { self.below(2) == 0 }
+    fn opt_b(&mut self) -> Option<bool> { match self.below(3) { 0 => None, 1 => Some(false), _ => Some(true) } }
+    fn i32(&mut self) -> i32 { self.below(60_000) as i32 - 5_000 }
+    fn opt_i32(&mut self) -> Option<i32> { if self.below(4) == 0 { None } else { Some(self.i32()) } }
+    fn opt_u32(&mut self) -> Option<u32> { if self.below(4) == 0 { None } else { Some(self.below(300) as u32) } }
+    fn u64(&mut self) -> u64 { self.below(8) }
+}
+
+fn random_phoenix(g: &mut Gen) -> phoenix_scores::PhoenixScores {
+    phoenix_scores::PhoenixScores {
+        favorite_score: g.opt_f(),
+        reply_score: g.opt_f(),
+        retweet_score: g.opt_f(),
+        photo_expand_score: g.opt_f(),
+        video_open_score: g.opt_f(),
+        click_score: g.opt_f(),
+        open_link_score: g.opt_f(),
+        profile_click_score: g.opt_f(),
+        vqv_score: g.opt_f(),
+        share_score: g.opt_f(),
+        share_via_dm_score: g.opt_f(),
+        share_via_copy_link_score: g.opt_f(),
+        dwell_score: g.opt_f(),
+        quote_score: g.opt_f(),
+        quoted_click_score: g.opt_f(),
+        quoted_vqv_score: g.opt_f(),
+        follow_author_score: g.opt_f(),
+        not_interested_score: g.opt_f(),
+        block_author_score: g.opt_f(),
+        mute_author_score: g.opt_f(),
+        report_score: g.opt_f(),
+        not_dwelled_score: g.opt_f(),
+        post_unexplored_score: g.opt_f(),
+        post_video_score: g.opt_f(),
+        grok_analyze_score: g.opt_f(),
+        completion_score: g.opt_f(),
+        dwell_time: g.opt_f(),
+        click_dwell_time: g.opt_f(),
+        home_video_continuation_secs: g.opt_f(),
+        home_profile_visit_secs: g.opt_f(),
+    }
+}
+
+fn to_generic_phoenix(s: &phoenix_scores::PhoenixScores) -> g::PhoenixScores<f64> {
+    g::PhoenixScores {
+        favorite_score: s.favorite_score,
+        reply_score: s.reply_score,
+        retweet_score: s.retweet_score,
+        photo_expand_score: s.photo_expand_score,
+        video_open_score: s.video_open_score,
+        click_score: s.click_score,
+        open_link_score: s.open_link_score,
+        profile_click_score: s.profile_click_score,
+        vqv_score: s.vqv_score,
+        share_score: s.share_score,
+        share_via_dm_score: s.share_via_dm_score,
+        share_via_copy_link_score: s.share_via_copy_link_score,
+        dwell_score: s.dwell_score,
+        quote_score: s.quote_score,
+        quoted_click_score: s.quoted_click_score,
+        quoted_vqv_score: s.quoted_vqv_score,
+        follow_author_score: s.follow_author_score,
+        not_interested_score: s.not_interested_score,
+        block_author_score: s.block_author_score,
+        mute_author_score: s.mute_author_score,
+        report_score: s.report_score,
+        not_dwelled_score: s.not_dwelled_score,
+        post_unexplored_score: s.post_unexplored_score,
+        post_video_score: s.post_video_score,
+        grok_analyze_score: s.grok_analyze_score,
+        completion_score: s.completion_score,
+        dwell_time: s.dwell_time,
+        click_dwell_time: s.click_dwell_time,
+        home_video_continuation_secs: s.home_video_continuation_secs,
+        home_profile_visit_secs: s.home_profile_visit_secs,
+    }
+}
+
+fn random_candidate(g: &mut Gen) -> inputs::CandidateScoringInputs {
+    inputs::CandidateScoringInputs {
+        phoenix_scores: random_phoenix(g),
+        author_id: g.u64(),
+        in_network: g.opt_b(),
+        is_reply: g.b(),
+        is_retweet: g.b(),
+        is_mutual_follow_author: g.b(),
+        vqv_eligible: g.b(),
+        quoted_vqv_eligible: g.b(),
+        min_video_duration_ms: g.opt_i32(),
+        cold_start_lift_to_rank: g.opt_u32(),
+        weighted_score: g.opt_f(),
+        author_exploration_bonus: g.f(),
+        user_video_continuation_secs: g.opt_f(),
+    }
+}
+
+fn to_generic_candidate(c: &inputs::CandidateScoringInputs) -> g::CandidateScoringInputs<f64> {
+    g::CandidateScoringInputs {
+        phoenix_scores: to_generic_phoenix(&c.phoenix_scores),
+        author_id: c.author_id,
+        in_network: c.in_network,
+        is_reply: c.is_reply,
+        is_retweet: c.is_retweet,
+        is_mutual_follow_author: c.is_mutual_follow_author,
+        vqv_eligible: c.vqv_eligible,
+        quoted_vqv_eligible: c.quoted_vqv_eligible,
+        min_video_duration_ms: c.min_video_duration_ms,
+        cold_start_lift_to_rank: c.cold_start_lift_to_rank,
+        weighted_score: c.weighted_score,
+        author_exploration_bonus: c.author_exploration_bonus,
+        user_video_continuation_secs: c.user_video_continuation_secs,
+    }
+}
+
+fn random_weights(g: &mut Gen) -> weights::ValueModelWeights {
+    weights::ValueModelWeights {
+        favorite: g.f(),
+        reply: g.f(),
+        retweet: g.f(),
+        photo_expand: g.f(),
+        video_open: g.f(),
+        click: g.f(),
+        open_link: g.f(),
+        profile_click: g.f(),
+        vqv: g.f(),
+        share: g.f(),
+        share_via_dm: g.f(),
+        share_via_copy_link: g.f(),
+        dwell: g.f(),
+        quote: g.f(),
+        quoted_click: g.f(),
+        quoted_vqv: g.f(),
+        follow_author: g.f(),
+        post_unexplored: g.f(),
+        post_unexplored_include_out_of_network: g.b(),
+        post_video: g.f(),
+        grok_analyze: g.f(),
+        completion: g.f(),
+        completion_min_video_duration_ms: g.i32(),
+        not_interested: g.f(),
+        block_author: g.f(),
+        mute_author: g.f(),
+        report: g.f(),
+        not_dwelled: g.f(),
+        cont_dwell_time: g.f(),
+        cont_click_dwell_time: g.f(),
+        video_continuation: g.f(),
+        user_video_continuation: g.f(),
+        profile_visit_secs: g.f(),
+        min_video_duration_ms: g.i32(),
+        enable_quoted_vqv_duration_check: g.b(),
+        bidirectional_follow_reply_weight_boost: g.f(),
+        bidirectional_follow_dwell_weight_boost: g.f(),
+        enable_author_diversity: g.b(),
+        author_diversity_decay: g.f(),
+        author_diversity_floor: g.f(),
+        oon_rescore_in_network_replies_retweets: g.b(),
+        multiplier_pre_offset: g.b(),
+        multiplicative: g.b(),
+        not_dwelled_power_exponent: g.f(),
+        not_dwelled_power_offset: g.f(),
+        engage_bias: g.f(),
+    }
+}
+
+fn to_generic_weights(w: &weights::ValueModelWeights) -> g::ValueModelWeights<f64> {
+    g::ValueModelWeights {
+        favorite: w.favorite,
+        reply: w.reply,
+        retweet: w.retweet,
+        photo_expand: w.photo_expand,
+        video_open: w.video_open,
+        click: w.click,
+        open_link: w.open_link,
+        profile_click: w.profile_click,
+        vqv: w.vqv,
+        share: w.share,
+        share_via_dm: w.share_via_dm,
+        share_via_copy_link: w.share_via_copy_link,
+        dwell: w.dwell,
+        quote: w.quote,
+        quoted_click: w.quoted_click,
+        quoted_vqv: w.quoted_vqv,
+        follow_author: w.follow_author,
+        post_unexplored: w.post_unexplored,
+        post_unexplored_include_out_of_network: w.post_unexplored_include_out_of_network,
+        post_video: w.post_video,
+        grok_analyze: w.grok_analyze,
+        completion: w.completion,
+        completion_min_video_duration_ms: w.completion_min_video_duration_ms,
+        not_interested: w.not_interested,
+        block_author: w.block_author,
+        mute_author: w.mute_author,
+        report: w.report,
+        not_dwelled: w.not_dwelled,
+        cont_dwell_time: w.cont_dwell_time,
+        cont_click_dwell_time: w.cont_click_dwell_time,
+        video_continuation: w.video_continuation,
+        user_video_continuation: w.user_video_continuation,
+        profile_visit_secs: w.profile_visit_secs,
+        min_video_duration_ms: w.min_video_duration_ms,
+        enable_quoted_vqv_duration_check: w.enable_quoted_vqv_duration_check,
+        bidirectional_follow_reply_weight_boost: w.bidirectional_follow_reply_weight_boost,
+        bidirectional_follow_dwell_weight_boost: w.bidirectional_follow_dwell_weight_boost,
+        enable_author_diversity: w.enable_author_diversity,
+        author_diversity_decay: w.author_diversity_decay,
+        author_diversity_floor: w.author_diversity_floor,
+        oon_rescore_in_network_replies_retweets: w.oon_rescore_in_network_replies_retweets,
+        multiplier_pre_offset: w.multiplier_pre_offset,
+        multiplicative: w.multiplicative,
+        not_dwelled_power_exponent: w.not_dwelled_power_exponent,
+        not_dwelled_power_offset: w.not_dwelled_power_offset,
+        engage_bias: w.engage_bias,
+    }
+}
+
+fn random_factors(g: &mut Gen) -> Option<inputs::ClassFactors> {
+    if g.below(3) == 0 { None } else { Some(inputs::ClassFactors { engagement: g.f(), dwell_time: g.f() }) }
+}
+fn to_generic_factors(f: &Option<inputs::ClassFactors>) -> Option<g::ClassFactors<f64>> {
+    f.map(|f| g::ClassFactors { engagement: f.engagement, dwell_time: f.dwell_time })
+}
+
+/// Identical bits, so `-0.0` differs from `0.0`; NaNs must match too.
+fn same(a: f64, b: f64) -> bool { a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()) }
+
+#[test]
+fn constants_match_upstream() {
+    use g::Real;
+    assert!(same(f64::negative_scores_offset(), weights::NEGATIVE_SCORES_OFFSET));
+    assert!(same(f64::min_not_dwelled_power_offset(), weights::MIN_NOT_DWELLED_POWER_OFFSET));
+    assert!(same(f64::min_skip_base(), scoring::X_MIN_SKIP_BASE));
+}
+
+#[test]
+fn generic_scoring_matches_upstream() {
+    let mut state = Gen(0x9E3779B97F4A7C15);
+    for case in 0..200_000 {
+        let rng = &mut state;
+        let mut w = random_weights(rng);
+        // Exercise the `total_sum == 0` branches: all weights zero.
+        if rng.below(50) == 0 {
+            w = weights::ValueModelWeights { multiplicative: w.multiplicative, ..Default::default() };
+        }
+        let c = random_candidate(rng);
+        let ctx = inputs::QueryScoringContext {
+            effective_oon_weight: rng.f(),
+            oon_factors: random_factors(rng),
+            in_network_factors: random_factors(rng),
+        };
+        let (gw, gc) = (to_generic_weights(&w), to_generic_candidate(&c));
+        let gctx = g::QueryScoringContext {
+            effective_oon_weight: ctx.effective_oon_weight,
+            oon_factors: to_generic_factors(&ctx.oon_factors),
+            in_network_factors: to_generic_factors(&ctx.in_network_factors),
+        };
+        let x = rng.f();
+        let y = rng.f();
+        let k = rng.below(6) as f64;
+
+        let ut = scoring::weighted_terms(&w, &c);
+        let gt = g::weighted_terms(&gw, &gc);
+        for i in 0..30 {
+            assert_eq!(ut[i].0, gt[i].0, "case {case}: term name {i}");
+            assert!(same(ut[i].1, gt[i].1), "case {case}: term {}: {} vs {}", ut[i].0, ut[i].1, gt[i].1);
+        }
+        let pairs = [
+            ("compute_weighted_score", scoring::compute_weighted_score(&w, &c), g::compute_weighted_score(&gw, &gc)),
+            ("fuse_heads", scoring::fuse_heads(&w, &c), g::fuse_heads(&gw, &gc)),
+            ("offset_score", scoring::offset_score(x, &w), g::offset_score(x, &gw)),
+            ("unoffset_score", scoring::unoffset_score(x, &w), g::unoffset_score(x, &gw)),
+            ("diversity_multiplier", scoring::diversity_multiplier(x, y, k), g::diversity_multiplier(x, y, k)),
+            ("total_sum", w.total_sum(), gw.total_sum()),
+            ("offset_total_sum", w.offset_total_sum(), gw.offset_total_sum()),
+            ("offset_negative_sum", w.offset_negative_sum(), gw.offset_negative_sum()),
+            ("reply_weight_for", w.reply_weight_for(&c), gw.reply_weight_for(&gc)),
+            ("dwell_weight_for", w.dwell_weight_for(&c), gw.dwell_weight_for(&gc)),
+            ("add_exploration_bonus", scoring::x_add_exploration_bonus(x, y, &w), g::add_exploration_bonus(x, y, &gw)),
+        ];
+        for (name, u, v) in pairs {
+            assert!(same(u, v), "case {case}: {name}: {u} vs {v}");
+        }
+        let u = scoring::x_class_factor_score(&w, &ctx, &c, x);
+        let v = g::class_factor_score(&gw, &gctx, &gc, x);
+        assert_eq!(u.is_some(), v.is_some(), "case {case}: class_factor_score");
+        if let (Some(u), Some(v)) = (u, v) {
+            assert!(same(u, v), "case {case}: class_factor_score: {u} vs {v}");
+        }
+        assert_eq!(scoring::x_oon_applies(&w, &c), g::oon_applies(&gw, &gc), "case {case}: oon_applies");
+    }
+}

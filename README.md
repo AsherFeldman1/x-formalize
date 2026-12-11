@@ -185,6 +185,29 @@ scripts/check-axioms.sh aeneas
 Mathlib. It needs Aeneas `nightly-2026.12.08-0a8562f` and Rust
 `nightly-2026-11-25` only to regenerate the extraction, not to check it.
 
+## Ranking (in progress)
+
+[`aeneas/scoring`](aeneas/scoring/src/lib.rs) is `xai-value-model`'s per-post
+score (`weighted_terms`, `fuse_heads`, `offset_score`, the class factors and
+exploration bonus) at the ranking pin `0045f53`, made generic over the number
+type, because Aeneas has no model of floating point. `f64` becomes a type
+parameter `R: Real` with `f64`'s operators and the four `f64` methods the code
+calls; otherwise bodies are verbatim except where marked `REWRITE`. It is
+extracted to [`aeneas/lean/ValueModel`](aeneas/lean/ValueModel/);
+`FunsExternal.lean` defines by hand the six std functions Aeneas leaves
+opaque (`Option::map_or`, `Option::filter`, `Option`'s `==` and `?`,
+`bool`'s `!=`).
+
+[`tests/differential.rs`](aeneas/scoring/tests/differential.rs) compiles the
+unmodified upstream files next to the generic copy at `R = f64` and checks
+they agree bit for bit on 200,000 random inputs, signed zeros, infinities and
+NaN included. CI runs it.
+
+```sh
+scripts/fetch-upstream.sh
+cd aeneas/scoring && cargo test --release --features f64
+```
+
 ## Checking it yourself
 
 Needs [elan](https://github.com/leanprover/elan). No Mathlib.
