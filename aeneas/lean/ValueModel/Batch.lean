@@ -748,4 +748,180 @@ theorem post_fusion_multipliers_spec {I : Real R} (L : Laws I) (w : ValueModelWe
     rw [r_post, author_diversity_post, divs, ite_eq_right (by simpa using hd)]
     simp
 
+/-! ## `compute_value_scores` -/
+
+/-- With no class factors in the context, `class_factor_score` declines. -/
+theorem class_factor_none {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ctx : QueryScoringContext R)
+    (c : CandidateScoringInputs R) (x : R) (ho : ctx.oon_factors = none)
+    (hi : ctx.in_network_factors = none) :
+    class_factor_score I w ctx c x = ok none := by
+  unfold class_factor_score
+  split
+  · rfl
+  · rcases hn : c.in_network with _ | _ | _ <;>
+      simp [core.option.Option.Insts.CoreOpsTry_traitTry.branch, ho, hi, oon_applies_eq,
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual]
+    split <;> simp [L.one_eq, hi, core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual]
+
+/-- A post's weighted score: the cached one, unless missing or the model is multiplicative. -/
+def weightedOf (w : ValueModelWeights R) (F : CandidateScoringInputs R → R) (c : CandidateScoringInputs R) : R :=
+  match c.weighted_score with
+  | some x => if w.multiplicative then F c else x
+  | none => F c
+
+/-- The extracted loops rebuild the weights from their fields. -/
+theorem weights_eta (w : ValueModelWeights R) :
+    ({ favorite := w.favorite, reply := w.reply, retweet := w.retweet, photo_expand := w.photo_expand, video_open := w.video_open, click := w.click, open_link := w.open_link, profile_click := w.profile_click, vqv := w.vqv, share := w.share, share_via_dm := w.share_via_dm, share_via_copy_link := w.share_via_copy_link, dwell := w.dwell, quote := w.quote, quoted_click := w.quoted_click, quoted_vqv := w.quoted_vqv, follow_author := w.follow_author, post_unexplored := w.post_unexplored, post_unexplored_include_out_of_network := w.post_unexplored_include_out_of_network, post_video := w.post_video, grok_analyze := w.grok_analyze, completion := w.completion, completion_min_video_duration_ms := w.completion_min_video_duration_ms, not_interested := w.not_interested, block_author := w.block_author, mute_author := w.mute_author, report := w.report, not_dwelled := w.not_dwelled, cont_dwell_time := w.cont_dwell_time, cont_click_dwell_time := w.cont_click_dwell_time, video_continuation := w.video_continuation, user_video_continuation := w.user_video_continuation, profile_visit_secs := w.profile_visit_secs, min_video_duration_ms := w.min_video_duration_ms, enable_quoted_vqv_duration_check := w.enable_quoted_vqv_duration_check, bidirectional_follow_reply_weight_boost := w.bidirectional_follow_reply_weight_boost, bidirectional_follow_dwell_weight_boost := w.bidirectional_follow_dwell_weight_boost, enable_author_diversity := w.enable_author_diversity, author_diversity_decay := w.author_diversity_decay, author_diversity_floor := w.author_diversity_floor, oon_rescore_in_network_replies_retweets := w.oon_rescore_in_network_replies_retweets, multiplier_pre_offset := w.multiplier_pre_offset, multiplicative := w.multiplicative, not_dwelled_power_exponent := w.not_dwelled_power_exponent, not_dwelled_power_offset := w.not_dwelled_power_offset, engage_bias := w.engage_bias } : ValueModelWeights R) = w := rfl
+
+theorem zip_map_take_succ {α β γ : Type} (f : α × β → γ) (l1 : List α) (l2 : List β) (j : Nat)
+    (h1 : j < l1.length) (h2 : j < l2.length) :
+    ((l1.zip l2).map f).take (j + 1) = ((l1.zip l2).map f).take j ++ [f (l1[j], l2[j])] := by
+  rw [List.take_add_one]
+  simp only [List.getElem?_map, List.getElem?_eq_getElem (show j < (l1.zip l2).length by simp; omega),
+    List.getElem_zip, Option.map_some, Option.toList_some]
+
+/-- Each post's score before the cold-start lift (`add_exploration_bonus`). -/
+def baseOf (B : R → R → R) (ws : List R) (cs : List (CandidateScoringInputs R)) : List R :=
+  (ws.zip cs).map fun (x, c) => B x c.author_exploration_bonus
+
+/-- Each post's final score (`m.apply(s)`). -/
+def finalOf {I : Real R} (L : Laws I) (adj : List R) (ms : List (PostFusionMultiplier R))
+    (cs : List (CandidateScoringInputs R)) : List R :=
+  ((adj.zip ms).zip cs).map fun ((s, m), _) => L.mul (L.mul s m.author_diversity) m.oon
+
+theorem weighted_loop_spec {I : Real R} (w : ValueModelWeights R) (F : CandidateScoringInputs R → R)
+    (cands : Slice (CandidateScoringInputs R)) (hF : ∀ c ∈ cands.val, fuse_heads I w c = ok (F c))
+    (v : alloc.vec.Vec R) (i : Usize) (hi : i.val ≤ cands.length)
+    (h : v.val = (cands.val.take i.val).map (weightedOf w F)) :
+    compute_value_scores_with_adjustment_loop0 I w cands v i ⦃ r =>
+      r.1 = w ∧ r.2.val = cands.val.map (weightedOf w F) ⦄ := by
+  unfold compute_value_scores_with_adjustment_loop0
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec R × Usize) => cands.length - p.2.val)
+    (fun p => p.2.val ≤ cands.length ∧ p.1.val = (cands.val.take p.2.val).map (weightedOf w F))
+  · rintro ⟨u, j⟩ ⟨hj, hu⟩
+    simp only at hj hu
+    unfold compute_value_scores_with_adjustment_loop0.body
+    have hul : u.val.length = j.val := by rw [hu]; simp; scalar_tac
+    dsimp only
+    split
+    · step
+      have hc : c ∈ cands.val := by rw [c_post]; exact List.getElem_mem _
+      have hfc : fuse_heads I w c ⦃ r => r = F c ⦄ := by rw [hF c hc]; simp
+      have hnext : (cands.val.take (j.val + 1)).map (weightedOf w F) =
+          (cands.val.take j.val).map (weightedOf w F) ++ [weightedOf w F c] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem (by scalar_tac)]
+        simp only [List.map_append, Option.toList_some, List.map_cons, List.map_nil, c_post]
+      split <;> (try split) <;> step* <;>
+        refine ⟨by scalar_tac, ?_, by scalar_tac⟩ <;>
+        simp_all [weightedOf]
+    · step*
+      have : j.val = cands.length := by scalar_tac
+      rw [hu, this]; simp
+  · exact ⟨hi, h⟩
+
+theorem base_loop_spec {I : Real R} (w : ValueModelWeights R) (B : R → R → R)
+    (hB : ∀ x b, add_exploration_bonus I x b w = ok (B x b))
+    (cands : Slice (CandidateScoringInputs R)) (weighted base : alloc.vec.Vec R) (i : Usize)
+    (hi : i.val ≤ cands.length) (hiw : i.val ≤ weighted.length)
+    (h : base.val = (baseOf B weighted.val cands.val).take i.val) :
+    compute_value_scores_with_adjustment_loop2 I w.favorite w.reply w.retweet w.photo_expand w.video_open w.click w.open_link w.profile_click w.vqv w.share w.share_via_dm w.share_via_copy_link w.dwell w.quote w.quoted_click w.quoted_vqv w.follow_author w.post_unexplored w.post_unexplored_include_out_of_network w.post_video w.grok_analyze w.completion w.completion_min_video_duration_ms w.not_interested w.block_author w.mute_author w.report w.not_dwelled w.cont_dwell_time w.cont_click_dwell_time w.video_continuation w.user_video_continuation w.profile_visit_secs w.min_video_duration_ms w.enable_quoted_vqv_duration_check w.bidirectional_follow_reply_weight_boost w.bidirectional_follow_dwell_weight_boost w.enable_author_diversity w.author_diversity_decay w.author_diversity_floor w.oon_rescore_in_network_replies_retweets w.multiplier_pre_offset w.multiplicative w.not_dwelled_power_exponent w.not_dwelled_power_offset w.engage_bias cands weighted base i
+      ⦃ r => r.val = baseOf B weighted.val cands.val ⦄ := by
+  unfold compute_value_scores_with_adjustment_loop2
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec R × Usize) => cands.length - p.2.val)
+    (fun p => p.2.val ≤ cands.length ∧ p.2.val ≤ weighted.length ∧
+      p.1.val = (baseOf B weighted.val cands.val).take p.2.val)
+  · rintro ⟨u, j⟩ ⟨hj, hjw, hu⟩
+    simp only at hj hjw hu
+    unfold compute_value_scores_with_adjustment_loop2.body
+    simp only [hB, bind_ok]
+    have hul : u.val.length = j.val := by
+      rw [hu, List.length_take, baseOf, List.length_map, List.length_zip]; scalar_tac
+    step*
+    · refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      rw [base1_post, hu, i5_post, baseOf, zip_map_take_succ _ _ _ _ (by scalar_tac) (by scalar_tac)]
+      simp [w_post, c_post]
+    all_goals (rw [hu, List.take_of_length_le]; simp [baseOf]; scalar_tac)
+  · exact ⟨hi, hiw, h⟩
+
+theorem final_loop_spec {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ctx : QueryScoringContext R)
+    (ho : ctx.oon_factors = none) (hin : ctx.in_network_factors = none)
+    (cands : Slice (CandidateScoringInputs R)) (adjusted : alloc.vec.Vec R)
+    (ms : alloc.vec.Vec (PostFusionMultiplier R)) (scores : alloc.vec.Vec R) (i : Usize)
+    (hi : i.val ≤ cands.length) (hia : i.val ≤ adjusted.length) (him : i.val ≤ ms.length)
+    (h : scores.val = (finalOf L adjusted.val ms.val cands.val).take i.val) :
+    compute_value_scores_with_adjustment_loop3 I w.favorite w.reply w.retweet w.photo_expand w.video_open w.click w.open_link w.profile_click w.vqv w.share w.share_via_dm w.share_via_copy_link w.dwell w.quote w.quoted_click w.quoted_vqv w.follow_author w.post_unexplored w.post_unexplored_include_out_of_network w.post_video w.grok_analyze w.completion w.completion_min_video_duration_ms w.not_interested w.block_author w.mute_author w.report w.not_dwelled w.cont_dwell_time w.cont_click_dwell_time w.video_continuation w.user_video_continuation w.profile_visit_secs w.min_video_duration_ms w.enable_quoted_vqv_duration_check w.bidirectional_follow_reply_weight_boost w.bidirectional_follow_dwell_weight_boost w.enable_author_diversity w.author_diversity_decay w.author_diversity_floor w.oon_rescore_in_network_replies_retweets w.multiplier_pre_offset w.multiplicative w.not_dwelled_power_exponent w.not_dwelled_power_offset w.engage_bias ctx cands adjusted ms scores i
+      ⦃ r => r.val = finalOf L adjusted.val ms.val cands.val ⦄ := by
+  unfold compute_value_scores_with_adjustment_loop3
+  apply loop.spec_decr_nat (fun (p : alloc.vec.Vec R × Usize) => cands.length - p.2.val)
+    (fun p => p.2.val ≤ cands.length ∧ p.2.val ≤ adjusted.length ∧ p.2.val ≤ ms.length ∧
+      p.1.val = (finalOf L adjusted.val ms.val cands.val).take p.2.val)
+  · rintro ⟨u, j⟩ ⟨hj, hja, hjm, hu⟩
+    simp only at hj hja hjm hu
+    unfold compute_value_scores_with_adjustment_loop3.body
+    simp only [class_factor_none L _ ctx _ _ ho hin, PostFusionMultiplier.apply,
+      L.mul_eq, bind_ok]
+    have hul : u.val.length = j.val := by
+      rw [hu, List.length_take, finalOf, List.length_map, List.length_zip, List.length_zip]; scalar_tac
+    step*
+    · refine ⟨by scalar_tac, by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      rw [scores1_post, hu, i6_post, finalOf, List.take_add_one]
+      simp only [List.getElem?_map, List.getElem?_eq_getElem (show j.val < ((adjusted.val.zip ms.val).zip
+        cands.val).length by simp; scalar_tac), List.getElem_zip, Option.map_some, Option.toList_some, s_post, m_post]
+    all_goals (rw [hu, List.take_of_length_le]; simp [finalOf]; scalar_tac)
+  · exact ⟨hi, hia, him, h⟩
+
+theorem coldStart_length {I : Real R} (L : Laws I) (s : List R) (lift : Option (Nat × Nat)) :
+    (coldStart L s lift).length = s.length := by
+  rcases lift with _ | ⟨i, k⟩ <;> simp only [coldStart]
+  split <;> simp
+
+/-- The whole batch step on the default path: each post's weighted score
+(`F` = `fuse_heads`), its exploration bonus (`B` = `add_exploration_bonus`),
+the cold-start lift, then the diversity and out-of-network multipliers. -/
+def valueScores {I : Real R} (L : Laws I) (w : ValueModelWeights R) (ctx : QueryScoringContext R)
+    (F : CandidateScoringInputs R → R) (B : R → R → R) (cs : List (CandidateScoringInputs R))
+    (lift : Option (Nat × Nat)) : List R :=
+  let adj := coldStart L (baseOf B (cs.map (weightedOf w F)) cs) lift
+  finalOf L adj (mults L w ctx cs (divs L w (cs.map (·.author_id)) adj)) cs
+
+/-- **The batch step, as a list function.** On the default path (multipliers
+after the offset, no class factors), `compute_value_scores` returns
+`valueScores` for the lift `first_cold_start_lift` picks. -/
+theorem compute_value_scores_spec {I : Real R} (L : Laws I) (w : ValueModelWeights R)
+    (ctx : QueryScoringContext R) (cands : Slice (CandidateScoringInputs R))
+    (F : CandidateScoringInputs R → R) (B : R → R → R)
+    (hF : ∀ c ∈ cands.val, fuse_heads I w c = ok (F c))
+    (hB : ∀ x b, add_exploration_bonus I x b w = ok (B x b))
+    (hpre : w.multiplier_pre_offset = false)
+    (ho : ctx.oon_factors = none) (hin : ctx.in_network_factors = none)
+    (hn : cands.length ≤ U32.max) :
+    compute_value_scores I w ctx cands ⦃ r =>
+      r.weighted.val = cands.val.map (weightedOf w F) ∧
+      ∃ lift, LiftOf cands.val lift ∧ r.scores.val = valueScores L w ctx F B cands.val lift ⦄ := by
+  unfold compute_value_scores compute_value_scores_with_adjustment
+  step with weighted_loop_spec w F cands hF (alloc.vec.Vec.new R) 0#usize (by simp) (by simp [alloc.vec.Vec.new])
+  subst weights1_post
+  rw [ite_eq_right (by simp [hpre])]
+  have hwl : weighted.length = cands.length := by
+    simp [alloc.vec.Vec.length, weights1_post1]
+  step with base_loop_spec weights1 B hB cands weighted (alloc.vec.Vec.new R) 0#usize (by simp) (by simp)
+    (by simp [alloc.vec.Vec.new])
+  have hbl : base.val.length = cands.val.length := by
+    rw [base_post, baseOf, List.length_map, List.length_zip]; scalar_tac
+  simp only [compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec,
+    compute_value_scores.closure.Insts.CoreOpsFunctionFnOnceTupleShared4SliceVec.call_once]
+  step with apply_cold_start_decisions_spec L (alloc.vec.Vec.deref base) cands
+    (by simp [alloc.vec.Vec.deref, Slice.length, hbl])
+  have hlift : LiftOf cands.val lift := adjusted_post
+  have hadj := adjusted_post1
+  have hal : adjusted.val.length = cands.val.length := by
+    rw [hadj, coldStart_length]; simpa [alloc.vec.Vec.deref] using hbl
+  step with post_fusion_multipliers_spec L weights1 ctx cands (alloc.vec.Vec.deref adjusted)
+    (by simp [alloc.vec.Vec.deref, Slice.length, hal]) hn
+  step with final_loop_spec L weights1 ctx ho hin cands adjusted multipliers (alloc.vec.Vec.new R) 0#usize
+    (by simp) (by simp) (by simp) (by simp [alloc.vec.Vec.new])
+  refine ⟨weights1_post1, lift, hlift, ?_⟩
+  rw [scores_post, multipliers_post]
+  simp only [valueScores, alloc.vec.Vec.deref, hadj, base_post, weights1_post1, Slice.from_val]
+
 end value_model
