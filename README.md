@@ -271,6 +271,24 @@ Proved so far, on the extracted code:
   - `cold_start_bounded`: the cold-start lift changes one post. It raises
     that post to at most the score at its requested rank, and every post
     ranked above that rank scores at least as much.
+- [`Window.lean`](aeneas/lean/ValueModel/Window.lean), the label window
+  itself: how far an escaped post can climb.
+  - `score_fresh_request_spec`: the whole fresh request (local scores, the
+    top-`limit` window, the label step and the batch step) equals list
+    functions.
+  - `score_fresh_request_escape`: a post that misses the window ends with a
+    score (before the batch step) at most that of every post in the window
+    without a label. So escaping only lets a post pass labeled posts.
+    `escaped_rank` counts it: if `m` posts in the window were labeled, at
+    least `200 - m` posts still score at least as high.
+  - `score_fresh_request_escape_final`: the same for the final score, for
+    window posts that the batch step treats like the escaped post: no
+    cold-start lifts, no exploration bonus, the same network treatment, and an
+    author with no other post in the request. The LabelWindow.lean feed meets
+    all of these, and its bait post lands exactly at this bound: 201st,
+    below all 200 unlabeled window posts.
+  - `fuse_heads_total`: `fuse_heads` returns a score for every post with the
+    default weights, so the hypothesis the theorems above take holds.
 
 ## Checking it yourself
 

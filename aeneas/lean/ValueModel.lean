@@ -5,3 +5,4 @@ import ValueModel.LabelWindow
 import ValueModel.Batch
 import ValueModel.Sorted
 import ValueModel.Creators
+import ValueModel.Window
