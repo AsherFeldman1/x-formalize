@@ -16,7 +16,7 @@ in production.
 | Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, and given the same request data, the rule engine's verdict for a recommended post is exactly its `TIMELINE_HOME` verdict (the level For You uses for posts from accounts you follow), or the post is withheld by one of the 25 drop rules that `TIMELINE_HOME_RECOMMENDATIONS` adds and `TIMELINE_HOME` does not have (NSFW, spam, impersonation, DMCA, …). `extracted_stricter` states the same about the Aeneas extraction of the Rust engine. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean), extracted in [`Claim.lean`](aeneas/lean/VfEngine/Claim.lean) |
 | "Whether a post can be shown at all is decided separately, by visibility-filtering." | **Not when the check itself fails.** `failed_lookup_survives`: a post whose visibility lookup returned an error is never removed by the feed's two visibility filters (`VFFilter`, `AncillaryVFFilter`). `outage_keeps_everything`: if every call to visibility-filtering fails (service down, deadline passed), those filters remove nothing. By contrast, `unanswered_post_removed`: a post the service *answers around* is marked `NotEvaluated` and dropped. | [`HomeMixer/VfStage.lean`](XFormalize/HomeMixer/VfStage.lean) |
 | For You removes "posts matching the viewer's muted keywords." | **Only when the post's own text matches.** For You's filter (`ViewerMutedKeywordFilter`) reads only the post's text; the Following tab's (`FollowingViewerMutedKeywordFilter`) also reads the post it quotes and the posts it replies to. Both are extracted by Aeneas, generic in X's unpublished text matcher. `following_drops_more`: Following drops every post For You drops. `quote_leaks_into_for_you`, `reply_leaks_into_for_you`: for every matcher whose ASCII prefilter is sound, a post quoting, or replying under, a muted post is dropped from Following and kept in For You. | [`Mute/Spec.lean`](aeneas/lean/Mute/Spec.lean) |
-| "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | **True of the transformer as served; not of the final score.** `fa3_isolation`, `v2_isolation`: the masks of both arms of the inference attention X runs (`pallas_ranker_attn_infer`: `history_candidate_mask` on H100, `ranker_attention_v2`'s segment mask elsewhere), transcribed from the Python, let a candidate read only the positions before the candidates and itself, so through any stack of layers that respects them a candidate's output depends on nothing else (`candidate_isolation`). `candidateSet_breaks_isolation`: the `candidate_set_attention` option (off by default) lets one candidate's score depend on another's. The final score is not batch-independent: see `more_reports_escape_the_label_window` under "Ranking". | [`Isolation/Kernels.lean`](XFormalize/Isolation/Kernels.lean), [`Isolation/`](XFormalize/Isolation/) |
+| "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | **True of the quickstart's inference kernels; not of the final score.** `fa3_isolation`, `v2_isolation`: the masks of both arms of the attention X's quickstart runs inference with (`pallas_ranker_attn_infer`: `history_candidate_mask` on H100, `ranker_attention_v2`'s segment mask elsewhere), transcribed from the Python, let a candidate read only the positions before the candidates and itself, so through any stack of layers that respects them a candidate's output depends on nothing else (`candidate_isolation`). `candidateSet_breaks_isolation`: the `candidate_set_attention` option (off by default) lets one candidate's score depend on another's. The final score is not batch-independent: see `more_reports_escape_the_label_window` under "Ranking". The repository's model configs select a third implementation, `cutedsl_ranker_varlen_attn` with candidate-only layers (Blackwell CuTe kernels over packed sequences), which is not transcribed. | [`Isolation/Kernels.lean`](XFormalize/Isolation/Kernels.lean), [`Isolation/`](XFormalize/Isolation/) |
 
 **The "only drops" theorem holds of the Rust engine, not just a model of it.**
 A hand-reduced copy of the engine's core (`PostPolicy::fold_post` with the
@@ -111,19 +111,28 @@ evaluated and how the request's fact bits are filled in (`Agrees`).
 
 ## How the code is modeled
 
-The Rust is transcribed function by function into plain Lean definitions
-(a *shallow embedding*). Every definition cites `path:line` at the pinned
-commit. Two kinds of code are not transcribed:
+Two ways, and every theorem says which it is about.
 
-- **Data.** Rule conditions and rule tables are data in the Rust, so they are
-  data in Lean. [`Tables.lean`](XFormalize/Visibility/Tables.lean) is generated
-  from `levels.rs` by [`scripts/gen_tables.py`](scripts/gen_tables.py), and CI
-  checks that regenerating it changes nothing.
-- **What a theorem does not depend on stays abstract.** Theorems quantify over
-  it. Leaf predicates (whether a post has a label, whether the viewer blocks
-  the author, …), payloads such as drop reasons, and which data sources are
-  must-have are all universally quantified. The theorems hold whatever they
-  are.
+- **Extracted by Aeneas.** Four Rust crates under [`aeneas/`](aeneas/) are
+  copies of upstream code, with every change marked `REWRITE`:
+  [`vf_engine`](aeneas/vf_engine/src/lib.rs) (the visibility rule engine's
+  fold), [`guard`](aeneas/guard/src/lib.rs) (its rule-guard compiler),
+  [`value_model`](aeneas/value_model/src/lib.rs) (the ranking step) and
+  [`mute`](aeneas/mute/src/lib.rs) (home-mixer's muted-keyword filters).
+  Charon and Aeneas translate each into Lean under [`aeneas/lean`](aeneas/lean/);
+  each generated function is proved to never fail and to equal a plain Lean
+  model, and the claims are proved about the model.
+- **Transcribed by hand.** The visibility model
+  ([`XFormalize/Visibility`](XFormalize/Visibility/)), the visibility stage of
+  home-mixer ([`VfStage.lean`](XFormalize/HomeMixer/VfStage.lean)) and the
+  attention masks ([`XFormalize/Isolation`](XFormalize/Isolation/), Python, so
+  out of Aeneas's reach). Every definition cites `path:line` at the pin.
+
+Data stays data: [`Tables.lean`](XFormalize/Visibility/Tables.lean) is generated
+from `levels.rs` by [`scripts/gen_tables.py`](scripts/gen_tables.py), and CI
+checks that regenerating it changes nothing. What a theorem does not depend on
+stays abstract and is universally quantified: leaf predicates, drop reasons,
+which data sources are must-have, X's unpublished text matcher.
 
 ## What is assumed
 
@@ -179,11 +188,11 @@ commit. Two kinds of code are not transcribed:
   or never reached them (`Candidate.undropped` in `VfStage.lean` cites the
   code).
 - **Not modeled:** metrics, `debug_assert!`s, data loading itself, and the
-  production attention kernels (`phoenix/xrex/cutedsl/`).
+  CuTe attention kernels (`phoenix/xrex/cutedsl/`).
 
-## The Aeneas check
+## Visibility engine (Aeneas)
 
-[`aeneas/engine/src/lib.rs`](aeneas/engine/src/lib.rs) is a copy of the
+[`aeneas/vf_engine/src/lib.rs`](aeneas/vf_engine/src/lib.rs) is a copy of the
 engine's core: `fold_post`, `fold_from` with its compiled guards, `finish`,
 `Decision`, `step`, `relied_on_by`, and all of `action_kind.rs`. Function
 bodies are copied verbatim except where marked `REWRITE` in the file. The
@@ -225,19 +234,9 @@ shorter than `usize::MAX`, because `Vec::push` fails past that in Rust too.
 For `fold_post` this means fewer than `usize::MAX` rules in all and no
 exposures recorded before the call.
 
-```sh
-scripts/extract.sh                  # Rust -> LLBC (Charon) -> Lean (Aeneas)
-cd aeneas/lean && lake exe cache get && lake build   # checks the refinements
-scripts/check-axioms.sh aeneas
-```
+## Ranking (Aeneas)
 
-`aeneas/lean` is a separate Lake project, so the main build stays free of
-Mathlib. It needs Aeneas `nightly-2026.12.08-0a8562f` and Rust
-`nightly-2026-11-25` only to regenerate the extraction, not to check it.
-
-## Ranking (in progress)
-
-[`aeneas/scoring`](aeneas/scoring/src/lib.rs) is all of
+[`aeneas/value_model`](aeneas/value_model/src/lib.rs) is all of
 `xai-value-model/scoring.rs` except `set_user_video_continuation`, at the
 pin: the per-post score (`weighted_terms`, `fuse_heads`,
 `offset_score`, class factors, exploration bonus) and the batch step that
@@ -263,7 +262,7 @@ It is extracted to [`aeneas/lean/ValueModel`](aeneas/lean/ValueModel/);
 opaque (`Option::map_or`, `Option::filter`, `Option`'s `==` and `?`,
 `bool`'s `!=`).
 
-[`tests/differential.rs`](aeneas/scoring/tests/differential.rs) compiles the
+[`tests/differential.rs`](aeneas/value_model/tests/differential.rs) compiles the
 unmodified upstream files next to the generic copy at `R = f64` and checks
 they agree bit for bit: every per-post function on 200,000 random inputs
 (signed zeros, infinities and NaN included), the batch functions on 40,000
@@ -272,12 +271,7 @@ on 20,000 random requests. NaNs match any NaN, and feeds with NaN scores are
 skipped for the sorts: Rust leaves a NaN's sign unspecified (RFC 3514), so
 upstream's own sort order is then unspecified. CI runs it.
 
-```sh
-scripts/fetch-upstream.sh
-cd aeneas/scoring && cargo test --release --features f64
-```
-
-Proved so far, on the extracted code:
+Proved on the extracted code:
 
 - [`Laws.lean`](aeneas/lean/ValueModel/Laws.lean) states what the number type
   must satisfy: a total preorder that arithmetic never reverses. Real numbers
@@ -342,55 +336,57 @@ Proved so far, on the extracted code:
 
 ## Checking it yourself
 
-Needs [elan](https://github.com/leanprover/elan). No Mathlib.
+Needs [elan](https://github.com/leanprover/elan). The main project has no
+Mathlib; `aeneas/lean` is a separate Lake project that does.
 
 ```sh
-lake build                      # checks every proof
-scripts/check-axioms.sh         # every headline theorem uses only standard axioms
-scripts/fetch-upstream.sh       # clone x-algorithm at the pin into vendor/
-python3 scripts/gen_tables.py   # regenerate Tables.lean; `git diff` should be empty
+lake build                          # the hand-transcribed models and their theorems
+scripts/check-axioms.sh
+(cd aeneas/lean && lake exe cache get && lake build)   # the Aeneas refinements
+scripts/check-axioms.sh aeneas
+scripts/fetch-upstream.sh           # clone x-algorithm at the pin into vendor/
+python3 scripts/gen_tables.py       # regenerate Tables.lean; `git diff` should be empty
+(cd aeneas/value_model && cargo test --release --features f64)   # differential test
+scripts/extract.sh                  # regenerate the extractions; `git diff` should be empty
 ```
 
-CI runs all of this, and the Aeneas build, on every push. Every theorem uses
+CI runs all of this except the extraction, which needs Charon and Aeneas
+`nightly-2026.12.08-0a8562f` and Rust `nightly-2026-11-25`. Every theorem uses
 only Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`), and
 there is no `sorry`; `scripts/check-axioms.sh` fails otherwise.
 
 ## Layout
 
 ```
-XFormalize/Visibility/
-  Truth.lean            three-valued logic, condition evaluation
-  Engine.lean           Decision::step, the rule fold, finish, the severity sort
-  Claims.lean           evaluation accessors, the extension relation
-  Recommendations.lean  recommendationsStricter (any levels related by inserted drops)
-  Spec.lean             named rules, executable extension check, soundness
-  Tables.lean           generated: every PostRules level in levels.rs
-  Levels.lean           the claim for TIMELINE_HOME / TIMELINE_HOME_RECOMMENDATIONS
-  Guard.lean            the guard compiler's model: compile_sound, compile_exact
-XFormalize/HomeMixer/
-  VfStage.lean          what happens to a post when the visibility check fails
-XFormalize/Isolation/
-  Attention.lean        noninterference for masked attention stacks
-  CandidateSet.lean     counterexample for candidate_set_attention
-  Kernels.lean          the served attention masks: fa3_isolation, v2_isolation
-aeneas/engine/          Rust: the engine core, cut down for Aeneas
-aeneas/lean/VfEngine/
-  VfEngine.lean         generated by Aeneas from aeneas/engine
-  Refines.lean          step_refines: generated step = hand-written step
-  Fold.lean             fold_loop_spec: generated guarded fold = foldFast, given GuardSound
-  Post.lean             fold_post_evaluates: generated fold_post = evaluateFast
-  Claim.lean            extracted_stricter: the "only drops" claim, of the extraction
-aeneas/guard/           Rust: the rule-guard compiler (compiled.rs), cut down for Aeneas
-aeneas/lean/Guard/
-  Funs.lean, Types.lean generated by Aeneas from aeneas/guard
-  FunsExternal.lean     Option::or and Option's ==, written from the std source
-  Refines.lean          generated compiler = model; compiled_guard_sound, _exact
-aeneas/mute/            Rust: For You's and Following's muted-keyword filters
-aeneas/lean/Mute/
-  Funs.lean, Types.lean generated by Aeneas from aeneas/mute
-  Spec.lean             following_drops_more, quote_leaks_into_for_you, reply_leaks_into_for_you
-scripts/                upstream fetch, table generator, extraction, axiom check,
-                        rule-action lister
+XFormalize/                 hand transcriptions (main Lake project, no Mathlib)
+  Visibility/
+    Truth.lean              three-valued logic, condition evaluation
+    Engine.lean             Decision::step, the rule fold, finish, the severity sort
+    Claims.lean             evaluation accessors, the extension relation
+    Recommendations.lean    recommendationsStricter (any levels related by inserted drops)
+    Spec.lean               named rules, executable extension check, soundness
+    Tables.lean             generated: every PostRules level in levels.rs
+    Levels.lean             the claim for TIMELINE_HOME / TIMELINE_HOME_RECOMMENDATIONS
+    Guard.lean              the guard compiler's model: compile_sound, compile_exact
+  HomeMixer/VfStage.lean    what happens to a post when the visibility check fails
+  Isolation/
+    Attention.lean          noninterference for masked attention stacks
+    CandidateSet.lean       counterexample for candidate_set_attention
+    Kernels.lean            the quickstart's attention masks: fa3_isolation, v2_isolation
+aeneas/                     Rust copies for Aeneas, one crate each
+  vf_engine/                the rule engine's fold_post and everything under it
+  guard/                    the rule-guard compiler (compiled.rs)
+  value_model/              xai-value-model's scoring, plus the fresh-request flow
+    tests/differential.rs   the copy against X's unmodified files, bit for bit
+  mute/                     For You's and Following's muted-keyword filters
+aeneas/lean/                generated Lean and proofs (separate Lake project, Mathlib)
+  VfEngine/                 VfEngine.lean generated; Refines, Fold, Post: refinement;
+                            Claim.lean: extracted_stricter
+  Guard/                    Funs, Types generated; Refines.lean: compiled_guard_sound, _exact
+  ValueModel/               Funs, Types generated; Laws, Negative, LabelWindow, Batch,
+                            Sorted, Creators, Window: the ranking theorems
+  Mute/                     Funs, Types generated; Spec.lean: the leak theorems
+scripts/                    upstream fetch, table generator, extraction, axiom check
 ```
 
 ## Next
@@ -399,8 +395,11 @@ scripts/                upstream fetch, table generator, extraction, axiom check
   `request_facts`/`candidate_facts` to check `Agrees`.
 - Extend the Aeneas check to condition evaluation.
 - Check mechanically that the bodies not marked `REWRITE` match upstream.
-- The candidate-only layers some configs add (`num_candidate_only_layers`,
-  CUDA kernels) are not covered by the mask transcription.
+- Transcribe the CuTe attention path the model configs select
+  (`cutedsl_ranker_varlen_attn`: the packed block-sparse layout in
+  `ranker_attention_varlen_fa4.py`, its diagonal mask in `ranker_fa4/mask.py`,
+  and the candidate-only kernel). Read so far, it isolates candidates, and
+  viewers packed into one sequence from each other.
 
 Upstream moves almost daily. Results hold at the pinned commit. Moving the pin
 means re-checking every cited range and regenerating the tables.

@@ -53,5 +53,5 @@ jobs:
       - name: Fetch upstream at both pins
         run: scripts/fetch-upstream.sh
       - name: Differential test against the unmodified xai-value-model files
-        working-directory: aeneas/scoring
+        working-directory: aeneas/value_model
         run: cargo test --release --features f64

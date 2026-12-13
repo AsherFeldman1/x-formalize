@@ -3,7 +3,7 @@ import ValueModel.Funs
 /-!
 # More reports, higher score: the top-200 label window
 
-`score_fresh_request` (extracted from `aeneas/scoring`, which models
+`score_fresh_request` (extracted from `aeneas/value_model`, which models
 home-mixer's VMRanker and vm-ranker on a fresh request) fetches engagement-bait
 labels only for the 200 posts with the highest local score. This file runs it
 on a 301-post feed with vm-ranker's default weights, at `R = Float` (IEEE-754
@@ -40,7 +40,7 @@ def floatClamp (x lo hi : Float) : Result Float :=
   if lo.isNaN || hi.isNaN || hi < lo then fail .panic
   else ok (if x < lo then lo else if hi < x then hi else x)
 
-/-- The `Real` instance at `Float`: `impl Real for f64` in `aeneas/scoring`. -/
+/-- The `Real` instance at `Float`: `impl Real for f64` in `aeneas/value_model`. -/
 def FloatReal : Real Float where
   coremarkerCopyInst := BuiltinCopy Float
   corecmpPartialEqInst := { eq := fun a b => ok (a == b) }
