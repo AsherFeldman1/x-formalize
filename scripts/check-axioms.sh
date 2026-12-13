@@ -9,14 +9,17 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 if [ "${1:-}" = aeneas ]; then
   dir="$root/aeneas/lean"
   imports="import VfEngine
-import ValueModel"
+import ValueModel
+import Guard"
   names="VfEngine.step_refines VfEngine.fold_loop_spec VfEngine.finish_refines
     VfEngine.fold_post_evaluates VfEngine.extracted_stricter
     value_model.offset_score_mono value_model.compute_weighted_score_anti
     value_model.compute_value_scores_spec value_model.valueScores_getD value_model.oonFactor_eq
     value_model.keeps_floor value_model.never_passes_first value_model.cold_start_bounded
     value_model.score_fresh_request_spec value_model.score_fresh_request_escape
-    value_model.score_fresh_request_escape_final value_model.escaped_rank value_model.fuse_heads_total"
+    value_model.score_fresh_request_escape_final value_model.escaped_rank value_model.fuse_heads_total
+    guard.compile_cond_spec guard.compile_guard_spec guard.compiled_guard_sound
+    guard.compiled_guard_exact"
 else
   dir="$root"
   imports="import XFormalize"

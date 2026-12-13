@@ -13,3 +13,5 @@ package «vf-engine» where
 @[default_target] lean_lib «VfEngine» {}
 -- xai-value-model's scoring, generic over the number type (aeneas/scoring).
 @[default_target] lean_lib «ValueModel» {}
+-- The visibility filter's rule-guard compiler (aeneas/guard).
+@[default_target] lean_lib «Guard» {}

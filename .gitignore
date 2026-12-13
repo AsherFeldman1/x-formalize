@@ -7,3 +7,6 @@
 /aeneas/scoring/target/
 /aeneas/scoring/*.llbc
 /aeneas/scoring/Cargo.lock
+/aeneas/guard/target/
+/aeneas/guard/*.llbc
+/aeneas/guard/Cargo.lock
