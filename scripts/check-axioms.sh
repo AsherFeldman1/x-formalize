@@ -10,7 +10,8 @@ if [ "${1:-}" = aeneas ]; then
   dir="$root/aeneas/lean"
   imports="import VfEngine
 import ValueModel
-import Guard"
+import Guard
+import Mute"
   names="VfEngine.step_refines VfEngine.fold_loop_spec VfEngine.finish_refines
     VfEngine.fold_post_evaluates VfEngine.extracted_stricter
     value_model.offset_score_mono value_model.compute_weighted_score_anti
@@ -19,7 +20,9 @@ import Guard"
     value_model.score_fresh_request_spec value_model.score_fresh_request_escape
     value_model.score_fresh_request_escape_final value_model.escaped_rank value_model.fuse_heads_total
     guard.compile_cond_spec guard.compile_guard_spec guard.compiled_guard_sound
-    guard.compiled_guard_exact"
+    guard.compiled_guard_exact
+    mute.for_you_keeps_eq mute.following_keeps_eq mute.following_drops_more
+    mute.for_you_reads_own_text mute.quote_leaks_into_for_you mute.reply_leaks_into_for_you"
 else
   dir="$root"
   imports="import XFormalize"

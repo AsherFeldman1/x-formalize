@@ -15,6 +15,7 @@ in production.
 |---|---|---|
 | Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, and given the same request data, the rule engine's verdict for a recommended post is exactly its `TIMELINE_HOME` verdict (the level For You uses for posts from accounts you follow), or the post is withheld by one of the 25 drop rules that `TIMELINE_HOME_RECOMMENDATIONS` adds and `TIMELINE_HOME` does not have (NSFW, spam, impersonation, DMCA, …). `extracted_stricter` states the same about the Aeneas extraction of the Rust engine. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean), extracted in [`Claim.lean`](aeneas/lean/VfEngine/Claim.lean) |
 | "Whether a post can be shown at all is decided separately, by visibility-filtering." | **Not when the check itself fails.** `failed_lookup_survives`: a post whose visibility lookup returned an error is never removed by the feed's two visibility filters (`VFFilter`, `AncillaryVFFilter`). `outage_keeps_everything`: if every call to visibility-filtering fails (service down, deadline passed), those filters remove nothing. By contrast, `unanswered_post_removed`: a post the service *answers around* is marked `NotEvaluated` and dropped. | [`HomeMixer/VfStage.lean`](XFormalize/HomeMixer/VfStage.lean) |
+| For You removes "posts matching the viewer's muted keywords." | **Only when the post's own text matches.** For You's filter (`ViewerMutedKeywordFilter`) reads only the post's text; the Following tab's (`FollowingViewerMutedKeywordFilter`) also reads the post it quotes and the posts it replies to. Both are extracted by Aeneas, generic in X's unpublished text matcher. `following_drops_more`: Following drops every post For You drops. `quote_leaks_into_for_you`, `reply_leaks_into_for_you`: for every matcher whose ASCII prefilter is sound, a post quoting, or replying under, a muted post is dropped from Following and kept in For You. | [`Mute/Spec.lean`](aeneas/lean/Mute/Spec.lean) |
 | "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | `candidate_isolation`: any stack of layers whose masks allow at most "history, plus yourself" isolates each candidate. This is a general lemma: X's mask builder (`make_attention_mask`) is not yet transcribed. `candidateSet_breaks_isolation`: the transcribed mask of the `candidate_set_attention` option (off by default) lets one candidate's score depend on another's. | [`Isolation/`](XFormalize/Isolation/) |
 
 **The "only drops" theorem holds of the Rust engine, not just a model of it.**
@@ -48,6 +49,17 @@ evaluated and how the request's fact bits are filled in (`Agrees`).
 
 ## Things the proofs surfaced
 
+- **Muted words don't reach quotes or replies in For You.** For You fetches
+  the quoted post's text before filtering
+  (`home-mixer/candidate_hydrators/quote_hydrator.rs:279`, run at
+  `candidate_pipeline/phoenix_candidate_pipeline.rs:439`), but its muted-keyword
+  filter matches only `candidate.tweet_text`
+  (`filters/viewer_muted_keyword_filter.rs:45-52`). The Following tab's filter
+  matches the post's text, the quoted text and the reply ancestors' text
+  (`filters/following_viewer_muted_keyword_filter.rs:54-56`). Visibility
+  filtering's own muted-keyword rule is only in the mention-notification level
+  (`visibility-filtering/rules/levels.rs:268`), so nothing else on the server
+  catches it. Whether the apps hide such posts again on the device is not in the repo.
 - **A failed visibility check lets the post through.** When the RPC to
   visibility-filtering fails or times out, every post in that batch gets an
   error (`visibility-filtering-client/vf_client.rs:486-492`). The hydrator
@@ -138,6 +150,14 @@ commit. Two kinds of code are not transcribed:
   leaf whose bits and label are present holds. This relates `compile_leaf`'s
   table to `predicates.rs` and to `request_facts`/`candidate_facts`, which are
   not extracted; it was checked by reading them.
+- **Muted-word filters** (Aeneas). The matcher (`xai_post_text`) is not
+  published, so the extracted filters take it as a parameter: any total
+  `ascii_prefilter_can_reject`, `may_match_ascii_text` and `matches`. The
+  leak theorems assume only that the prefilter never rejects a text the
+  matcher matches, which is what a prefilter is for. The filters are stated
+  per candidate (the closure passed to `FilterResult::partition`);
+  `ancestor_texts`, a `HashMap` upstream, is a `Vec` of its entries, since the
+  filter only asks whether any value matches.
 - **Pure context.** Leaf predicates and `action.complete` are functions of the
   request context. A rule shared by two levels sees the same data in both.
 - **Scope of the "only drops" theorem.** It compares the two levels' rule
@@ -364,6 +384,10 @@ aeneas/lean/Guard/
   Funs.lean, Types.lean generated by Aeneas from aeneas/guard
   FunsExternal.lean     Option::or and Option's ==, written from the std source
   Refines.lean          generated compiler = model; compiled_guard_sound, _exact
+aeneas/mute/            Rust: For You's and Following's muted-keyword filters
+aeneas/lean/Mute/
+  Funs.lean, Types.lean generated by Aeneas from aeneas/mute
+  Spec.lean             following_drops_more, quote_leaks_into_for_you, reply_leaks_into_for_you
 scripts/                upstream fetch, table generator, extraction, axiom check,
                         rule-action lister
 ```

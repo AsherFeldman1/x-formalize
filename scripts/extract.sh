@@ -4,6 +4,7 @@
 #   aeneas/engine  -> aeneas/lean/VfEngine/VfEngine.lean
 #   aeneas/scoring -> aeneas/lean/ValueModel/{Types,Funs}.lean
 #   aeneas/guard   -> aeneas/lean/Guard/{Types,Funs}.lean
+#   aeneas/mute    -> aeneas/lean/Mute/{Types,Funs}.lean
 # ValueModel/FunsExternal.lean and Guard/FunsExternal.lean are written by hand
 # (from the template Aeneas emits) and are not overwritten.
 # Set AENEAS_BIN to the directory holding the `charon` and `aeneas` binaries.
@@ -25,3 +26,8 @@ cd "$root/aeneas/guard"
 PATH="$HOME/.cargo/bin:$PATH" "$AENEAS_BIN/charon" cargo --preset=aeneas
 "$AENEAS_BIN/aeneas" -backend lean -split-files guard.llbc -dest ../lean/Guard
 rm -f guard.llbc ../lean/Guard/FunsExternal_Template.lean
+
+cd "$root/aeneas/mute"
+PATH="$HOME/.cargo/bin:$PATH" "$AENEAS_BIN/charon" cargo --preset=aeneas
+"$AENEAS_BIN/aeneas" -backend lean -split-files mute.llbc -dest ../lean/Mute
+rm -f mute.llbc

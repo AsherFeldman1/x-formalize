@@ -15,3 +15,5 @@ package «vf-engine» where
 @[default_target] lean_lib «ValueModel» {}
 -- The visibility filter's rule-guard compiler (aeneas/guard).
 @[default_target] lean_lib «Guard» {}
+-- home-mixer's two muted-keyword filters (aeneas/mute).
+@[default_target] lean_lib «Mute» {}

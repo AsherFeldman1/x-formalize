@@ -10,3 +10,6 @@
 /aeneas/guard/target/
 /aeneas/guard/*.llbc
 /aeneas/guard/Cargo.lock
+/aeneas/mute/target/
+/aeneas/mute/*.llbc
+/aeneas/mute/Cargo.lock
