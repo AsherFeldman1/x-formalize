@@ -48,20 +48,6 @@ def absKind : vf_engine.ActionKind → ActionKind
   | .SoftIntervention => .softIntervention
   | .LimitedEngagement => .limitedEngagement
 
-def absEffect : vf_engine.Effect → Effect
-  | .DidNotApply => .didNotApply
-  | .Decided => .decided
-  | .AfterTerminal => .afterTerminal
-  | .FilledMedia => .filledMedia
-  | .KeptEarlierMedia => .keptEarlierMedia
-  | .KeptEarlierMediaInsteadOfFosnr => .keptEarlierMediaInsteadOfFosnr
-  | .FilledLabelInterstitial => .filledLabelInterstitial
-  | .KeptEarlierLabelInterstitial => .keptEarlierLabelInterstitial
-  | .FilledEngagement => .filledEngagement
-  | .AddedEngagementReason => .addedEngagementReason
-  | .DuplicateEngagementReason => .duplicateEngagementReason
-  | .SkippedByExperiment => .skippedByExperiment
-
 def absBucket : vf_engine.Bucket → Bucket
   | .Withholding => .withholding
   | .Media => .media
@@ -82,7 +68,7 @@ def absDecided {α β : Type} (f : α → β) (d : vf_engine.Decided α) : Decid
 def absLimited (l : vf_engine.LimitedEngagement) : List P.R := l.first :: l.rest.val
 
 def absDefaults (a : vf_engine.Defaults) : Defaults :=
-  ⟨(a.val.getD 0 0#u64).val, (a.val.getD 1 0#u64).val, (a.val.getD 2 0#u64).val⟩
+  ⟨a.withholding.val, a.media.val, a.engagement.val⟩
 
 def absContribution : vf_engine.Contribution → Contribution P
   | .Withholding w => .withholding w
@@ -114,17 +100,6 @@ theorem absFilled_filled (d : vf_engine.Decision) :
     absFilled ⟨d.label_interstitial.isSome, d.media.isSome, d.engagement.isSome⟩ =
       (absDecision d).filled := by
   cases d; simp [absFilled, absDecision, Decision.filled]
-
-theorem admit_eq (a : Array vf_engine.Hydrators 3#usize) (b : vf_engine.Bucket) (r : vf_engine.Hydrators) :
-    ∃ a', vf_engine.Defaults.admit a b r = ok a' ∧
-      absDefaults a' = (absDefaults a).admit (absBucket b) r.val := by
-  have hl := a.property
-  match h : a.val, hl with
-  | [x, y, z], _ =>
-    cases b <;>
-      simp [vf_engine.Defaults.admit, read_discriminant, Array.index_usize, Array.update,
-        vf_engine.Hydrators.union, absDefaults, absBucket, Defaults.admit, lift, h,
-        vf_engine.Bucket.read_discriminant]
 
 @[step]
 theorem add_loop_spec (v : alloc.vec.Vec vf_engine.LimitedEngagementReason)
@@ -215,32 +190,68 @@ theorem resolves_spec (t : vf_engine.Truth) :
     simp [vf_engine.Truth.resolves_true, absTruth, Truth.resolvesTrue]
 
 @[step]
-theorem kept_by_spec (k : vf_engine.ActionKind) (f : vf_engine.Filled) :
-    vf_engine.ActionKind.kept_by k f ⦃ o => o.map absEffect = (absKind k).keptBy (absFilled f) ⦄ := by
+theorem suppressed_by_spec (k : vf_engine.ActionKind) (f : vf_engine.Filled) :
+    vf_engine.ActionKind.suppressed_by k f ⦃ b => b = (absKind k).suppressedBy (absFilled f) ⦄ := by
   obtain ⟨_ | _, _ | _, _ | _⟩ := f <;> cases k <;>
-    simp [vf_engine.ActionKind.kept_by, absKind, absFilled, absEffect, ActionKind.keptBy]
+    simp [vf_engine.ActionKind.suppressed_by, absKind, absFilled, ActionKind.suppressedBy]
 
 theorem admits_eq (k : vf_engine.ActionKind) (f : vf_engine.Filled) :
     vf_engine.ActionKind.admits_defaults k f = ok ((absKind k).admitsDefaults (absFilled f)) := by
   obtain ⟨_ | _, _ | _, _ | _⟩ := f <;> cases k <;>
-    simp [vf_engine.ActionKind.admits_defaults, vf_engine.ActionKind.kept_by, absKind, absFilled,
-      ActionKind.admitsDefaults, ActionKind.keptBy, core.option.Option.is_none]
+    simp [vf_engine.ActionKind.admits_defaults, vf_engine.ActionKind.suppressed_by, absKind,
+      absFilled, ActionKind.admitsDefaults, ActionKind.suppressedBy]
 
 @[step]
-theorem reads_spec (t : vf_engine.Truth) (k : vf_engine.ActionKind) (f : vf_engine.Filled) :
-    vf_engine.reads t k f ⦃ r => r.val = (match absTruth t with
-      | .unknown _ failed => if (absKind k).admitsDefaults (absFilled f) then failed else 0
-      | _ => 0) ⦄ := by
-  rcases t with _ | _ | ⟨_, _⟩ <;>
-    simp [vf_engine.reads, absTruth, vf_engine.Hydrators.empty, admits_eq]
-  split <;> simp
+theorem admits_defaults_spec (k : vf_engine.ActionKind) (f : vf_engine.Filled) :
+    vf_engine.ActionKind.admits_defaults k f ⦃ b =>
+      b = (absKind k).admitsDefaults (absFilled f) ⦄ := by
+  obtain ⟨_ | _, _ | _, _ | _⟩ := f <;> cases k <;>
+    simp [vf_engine.ActionKind.admits_defaults, vf_engine.ActionKind.suppressed_by, absKind,
+      absFilled, ActionKind.admitsDefaults, ActionKind.suppressedBy]
+
+@[step]
+theorem union_spec (a b : vf_engine.Hydrators) :
+    vf_engine.Hydrators.union a b ⦃ c => c.val = a.val ||| b.val ⦄ := by
+  simp [vf_engine.Hydrators.union, lift, UScalar.val_or]
+
+theorem is_empty_eq (h : vf_engine.Hydrators) :
+    vf_engine.Hydrators.is_empty h = ok (h.val == 0) := by
+  have hx : (h = 0#u64) ↔ h.val = 0 := ⟨fun e => by rw [e]; rfl, fun e => UScalar.eq_of_val_eq e⟩
+  simp only [vf_engine.Hydrators.is_empty]
+  by_cases hz : h.val = 0 <;> simp [hx, hz]
+
+@[step]
+theorem is_empty_spec (h : vf_engine.Hydrators) :
+    vf_engine.Hydrators.is_empty h ⦃ b => b = (h.val == 0) ⦄ := by
+  rw [is_empty_eq]; simp
 
 @[step]
 theorem admit_spec (a : vf_engine.Defaults) (b : vf_engine.Bucket) (r : vf_engine.Hydrators) :
     vf_engine.Defaults.admit a b r ⦃ a' =>
       absDefaults a' = (absDefaults a).admit (absBucket b) r.val ⦄ := by
-  obtain ⟨a', h, h'⟩ := admit_eq a b r
-  rw [h]; simpa using h'
+  cases b <;> simp [vf_engine.Defaults.admit, vf_engine.Hydrators.union, lift, UScalar.val_or,
+    absDefaults, absBucket, Defaults.admit]
+
+theorem Defaults.admit_zero (d : Defaults) (b : Bucket) : d.admit b 0 = d := by
+  cases b <;> simp [Defaults.admit]
+
+@[step]
+theorem admit_unknown_spec (d : vf_engine.Defaults) (t : vf_engine.Truth) (k : vf_engine.ActionKind)
+    (f : vf_engine.Filled) :
+    vf_engine.admit_unknown d t k f ⦃ r =>
+      absDefaults r.2 = (absDefaults d).admit (absKind k).bucket
+          (admitted (absTruth t) (absKind k) (absFilled f)) ∧
+        r.1 = (admitted (absTruth t) (absKind k) (absFilled f) != 0) ⦄ := by
+  unfold vf_engine.admit_unknown
+  rcases t with _ | _ | ⟨_, failed⟩
+  · simp [absTruth, admitted, Defaults.admit_zero]
+  · simp [absTruth, admitted, Defaults.admit_zero]
+  · simp only [admits_eq]
+    cases h : (absKind k).admitsDefaults (absFilled f)
+    · simp [absTruth, admitted, h, Defaults.admit_zero]
+    · step*
+      simp [absTruth, admitted, h, defaults1_post, b1_post, b2_post]
+      by_cases hz : failed.val = 0 <;> simp [hz]
 
 /-! ## The refinement -/
 
@@ -255,15 +266,14 @@ theorem step_refines (d : vf_engine.Decision) (id : vf_engine.RuleId) (by_ : vf_
     vf_engine.Decision.step d id by_ kind truth c ⦃ out =>
       Decision.step (P := P) (absDecision d) id.val (absName by_) (absKind kind)
           (absTruth truth) (c.map absContribution) =
-        ⟨out.1.1.map absVerdict, absEffect out.1.2.1, out.1.2.2.val, absDecision out.2⟩ ⦄ := by
+        ⟨out.1.terminal.map absVerdict, out.1.changed, absDecision out.2⟩ ⦄ := by
   unfold vf_engine.Decision.step
   step*
   all_goals
     subst_vars
     simp only [Decision.step, ← filled_post]
-    try replace o_post := o_post.symm
     rcases truth with _ | _ | ⟨dflt, failed⟩ <;>
-      simp_all [absTruth, absDecision, absContribution, absVerdict, absDecided, absEffect,
+      simp_all [absTruth, absDecision, absContribution, absVerdict, absDecided,
         Truth.resolvesTrue]
   all_goals rw [← b2_post]; simp
 

@@ -1,5 +1,4 @@
-import XFormalize.Visibility.Why
-import XFormalize.Visibility.FailOpen
+import XFormalize.Visibility.Claims
 
 /-!
 # Recommendations are only ever stricter
@@ -23,6 +22,15 @@ namespace XFormalize.Visibility
 variable {P : Payloads} {Leaf : Type} {E : Row P Leaf → Prop}
 
 /-! ## Part 1: simulation -/
+
+theorem foldFast_terminal (applies : Nat → Bool) (rs : List (Row P Leaf)) (s : Folded P)
+    (h : s.terminal.isSome) : foldFast applies rs s = s := by
+  cases rs <;> simp [foldFast, h]
+
+theorem finish_verdict (hasMustHave : Hydrators → Bool) (failed : Hydrators) (s : Folded P) :
+    (finish hasMustHave failed s).verdict = s.terminal.getD s.decision.finish := by
+  unfold finish
+  split <;> rfl
 
 /-- Two decisions agree on every slot that can appear in a verdict. -/
 def SameSlots (a b : Decision P) : Prop :=
@@ -53,8 +61,7 @@ its outcome. -/
 theorem step_sameSlots {a b : Decision P} (h : SameSlots a b) (id : Nat) (name : String)
     (kind : ActionKind) (truth : Truth) (c : Option (Contribution P)) :
     (a.step id name kind truth c).terminal = (b.step id name kind truth c).terminal ∧
-    (a.step id name kind truth c).effect = (b.step id name kind truth c).effect ∧
-    (a.step id name kind truth c).reads = (b.step id name kind truth c).reads ∧
+    (a.step id name kind truth c).changed = (b.step id name kind truth c).changed ∧
     SameSlots (a.step id name kind truth c).decision (b.step id name kind truth c).decision := by
   obtain ⟨li, m, en, da⟩ := a
   obtain ⟨li', m', en', db⟩ := b
@@ -62,20 +69,20 @@ theorem step_sameSlots {a b : Decision P} (h : SameSlots a b) (id : Nat) (name :
   simp only at h₁ h₂ h₃
   subst h₁ h₂ h₃
   rcases truth with _ | _ | ⟨_ | _, _⟩ <;>
-    cases hk : kind.keptBy ⟨li.isSome, m.isSome, en.isSome⟩ <;>
+    cases hk : kind.suppressedBy ⟨li.isSome, m.isSome, en.isSome⟩ <;>
     rcases c with _ | (_ | _ | _ | _ | _) <;>
     cases en <;>
     simp only [Option.isSome_none, Option.isSome_some] at hk <;>
-    simp [Decision.step, Decision.filled, Truth.resolvesTrue, hk, SameSlots] <;>
+    simp [Decision.step, Decision.filled, Truth.resolvesTrue, admitted, hk, SameSlots] <;>
     congr
 
 theorem advance_sameSlots (applies : Nat → Bool) (r : Row P Leaf) (truth : Truth)
     (c : Option (Contribution P)) {sh sr : Folded P}
     (ht : sh.terminal = sr.terminal) (hs : SameSlots sh.decision sr.decision) :
-    (advance applies r truth c sh).1.terminal = (advance applies r truth c sr).1.terminal ∧
-    SameSlots (advance applies r truth c sh).1.decision
-      (advance applies r truth c sr).1.decision := by
-  obtain ⟨h₁, -, -, h₄⟩ := step_sameSlots hs r.id r.name r.kind truth c
+    (advance applies r truth c sh).terminal = (advance applies r truth c sr).terminal ∧
+    SameSlots (advance applies r truth c sh).decision
+      (advance applies r truth c sr).decision := by
+  obtain ⟨h₁, -, h₄⟩ := step_sameSlots hs r.id r.name r.kind truth c
   unfold advance
   cases r.experiment with
   | none =>
@@ -94,19 +101,19 @@ theorem advance_drop (applies : Nat → Bool) (r : Row P Leaf) (truth : Truth) (
     (hkind : r.kind = .drop) {w : P.W} (hw : r.complete = some (.withholding w))
     (hnone : s.terminal = none) :
     ((advance applies r truth
-        (if truth.resolvesTrue && (r.kind.keptBy s.decision.filled).isNone then r.complete
-          else none) s).1.terminal = s.terminal ∧
+        (if truth.resolvesTrue && !r.kind.suppressedBy s.decision.filled then r.complete
+          else none) s).terminal = s.terminal ∧
       SameSlots s.decision (advance applies r truth
-        (if truth.resolvesTrue && (r.kind.keptBy s.decision.filled).isNone then r.complete
-          else none) s).1.decision) ∨
+        (if truth.resolvesTrue && !r.kind.suppressedBy s.decision.filled then r.complete
+          else none) s).decision) ∨
     (advance applies r truth
-        (if truth.resolvesTrue && (r.kind.keptBy s.decision.filled).isNone then r.complete
-          else none) s).1.terminal = some (.withheld ⟨w, r.id, r.name⟩) := by
+        (if truth.resolvesTrue && !r.kind.suppressedBy s.decision.filled then r.complete
+          else none) s).terminal = some (.withheld ⟨w, r.id, r.name⟩) := by
   unfold advance
   cases hr : truth.resolvesTrue <;> cases hexp : r.experiment with
-  | none => simp [Decision.step, hr, hkind, hw, ActionKind.keptBy, hnone, SameSlots]
+  | none => simp [Decision.step, hr, hkind, hw, ActionKind.suppressedBy, hnone, SameSlots]
   | some e => cases ha : applies e <;>
-      simp [Decision.step, hr, hkind, hw, ActionKind.keptBy, hnone, SameSlots, ha]
+      simp [Decision.step, hr, hkind, hw, ActionKind.suppressedBy, hnone, SameSlots, ha]
 
 theorem foldFast_sim (applies : Nat → Bool) (S : List (Row P Leaf)) {home rec : List (Row P Leaf)}
     (hd : DropExtension E home rec) :
@@ -132,7 +139,7 @@ theorem foldFast_sim (applies : Nat → Bool) (S : List (Row P Leaf)) {home rec 
           exact ih hS' (Or.inl ⟨ht, hs⟩)
         · simp only [hf, ↓reduceIte]
           obtain ⟨h₁, h₂⟩ := advance_sameSlots applies r r.truthFast
-            (if r.truthFast.resolvesTrue && (r.kind.keptBy sr.decision.filled).isNone then
+            (if r.truthFast.resolvesTrue && !r.kind.suppressedBy sr.decision.filled then
               r.complete else none) ht hs
           exact ih hS' (Or.inl ⟨h₁, h₂⟩)
     · rw [foldFast_terminal applies (r :: _) sr (by simp [hv])]

@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RULES = ROOT / "vendor/x-algorithm/visibility-filtering/rules"
 OUT = ROOT / "XFormalize/Visibility/Tables.lean"
-PIN = "c0101e4d732a6dd950a7eddcb428405a01565365"
+PIN = "0045f531483f4797cfba9f326aa1faec5931761d"
 
 # Action constructors in rule_spec.rs (336-388) and the ActionKind each builds.
 KIND_OF_CONSTRUCTOR = {

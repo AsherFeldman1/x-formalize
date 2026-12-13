@@ -3,9 +3,18 @@ import VfEngine.Refines
 /-!
 # The Aeneas extraction of `fold_from` refines the hand-written model
 
-`fold_fast` is the extracted serving fold (`fold_from` with `NoTrace`). This
-file proves it never fails while the engagement-reason and exposure logs have
-room to grow, and that it computes exactly `XFormalize.Visibility.foldFast`.
+`fold_from` walks a policy's rules in `gated` order. Before evaluating a rule
+it consults the rule's compiled guard (`RuleGuard`, `compiled.rs`): a mask of
+request facts the rule needs, the labels it needs, and whether those facts
+decide it outright. The model (`XFormalize.Visibility.foldFast`) has no
+guards; it evaluates every rule. This file proves the extracted fold never
+fails while the engagement-reason and exposure logs have room to grow, and
+computes exactly `foldFast`, given that every guard is sound (`GuardSound`):
+when the rule's inputs loaded, a guard that skips the rule only skips rules
+that are `False`, and a guard that answers `True` only answers for rules that
+are `True`. X tests the same agreement between the compiled fold and the
+interpreter (`proptest/policy_fold.rs`); here it is proved for the fold, and
+the guards' soundness is the assumption.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -18,31 +27,46 @@ open XFormalize.Visibility
 
 abbrev Wired := vf_engine.Name × vf_engine.Rule × Option vf_engine.Experiment
 
-/-- A wired rule as a model row. Its truth is precomputed, so the row's audience
-is always true and its `when` is one leaf answering that truth. -/
-def absRow (w : Wired) : Row P Unit where
+/-- A rule as the policy stores it: the wired rule and its compiled guard. -/
+abbrev Entry := Wired × vf_engine.RuleGuard
+
+/-- A wired rule as a model row, stepped with action kind `k`. Its truth is
+precomputed, so the row's audience is always true and its `when` is one leaf
+answering that truth. -/
+def rowOf (w : Wired) (k : vf_engine.ActionKind) : Row P Unit where
   «name» := absName w.1
   id := w.2.1.id.val
-  kind := absKind w.2.1.kind
+  kind := absKind k
   experiment := w.2.2.map (·.val)
   audience := .all []
   when := .leaf ()
   σ := fun _ => absTruth w.2.1.truth
   complete := w.2.1.complete.map absContribution
 
-@[simp] theorem absRow_experiment (w : Wired) : (absRow w).experiment = w.2.2.map (·.val) := rfl
-@[simp] theorem absRow_id (w : Wired) : (absRow w).id = w.2.1.id.val := rfl
-@[simp] theorem absRow_name (w : Wired) : (absRow w).name = absName w.1 := rfl
-@[simp] theorem absRow_kind (w : Wired) : (absRow w).kind = absKind w.2.1.kind := rfl
-@[simp] theorem absRow_complete (w : Wired) :
-    (absRow w).complete = w.2.1.complete.map absContribution := rfl
+/-- A policy entry as a model row. The fold steps with the guard's kind, which
+`RuleGuard::compile` sets to the rule's action kind. -/
+def absRow (e : Entry) : Row P Unit := rowOf e.1 e.2.kind
+
+@[simp] theorem absRow_experiment (e : Entry) : (absRow e).experiment = e.1.2.2.map (·.val) := rfl
+@[simp] theorem absRow_id (e : Entry) : (absRow e).id = e.1.2.1.id.val := rfl
+@[simp] theorem absRow_name (e : Entry) : (absRow e).name = absName e.1.1 := rfl
+@[simp] theorem absRow_kind (e : Entry) : (absRow e).kind = absKind e.2.kind := rfl
+@[simp] theorem absRow_complete (e : Entry) :
+    (absRow e).complete = e.1.2.1.complete.map absContribution := rfl
+
+theorem absRow_truthFast (e : Entry) : (absRow e).truthFast = absTruth e.1.2.1.truth := by
+  rcases e with ⟨⟨_, ⟨_, t, _⟩, _⟩, _⟩
+  rcases t with _ | _ | ⟨_ | _, _⟩ <;> rfl
+
+theorem absTruth_eq_ff (t : vf_engine.Truth) : absTruth t = .ff ↔ t = .False := by
+  rcases t with _ | _ | ⟨_, _⟩ <;> simp [absTruth]
+
+theorem ite_true_eq_false (c : Prop) [Decidable c] (t : vf_engine.Truth) :
+    (if c then vf_engine.Truth.True else t) = .False ↔ ¬c ∧ t = .False := by
+  split <;> simp_all
 
 theorem map_or_eq {α β} (f : α → β) (a b : Option α) : (a.or b).map f = (a.map f).or (b.map f) := by
   cases a <;> rfl
-
-theorem absRow_truthFast (w : Wired) : (absRow w).truthFast = absTruth w.2.1.truth := by
-  rcases w with ⟨_, ⟨_, _, t, _⟩, _⟩
-  rcases t with _ | _ | ⟨_ | _, _⟩ <;> rfl
 
 /-- `ExperimentSet::applies` for this request. -/
 def absApplies (on : List vf_engine.Experiment) (n : Nat) : Bool :=
@@ -61,7 +85,119 @@ def engLen (d : Decision P) : Nat :=
   | none => 0
   | some e => e.value.length
 
+/-! ## What the guards promise -/
+
+/-- The rule's inputs loaded: none of the hydrators it requires failed
+(`inputs_ok`, engine.rs:253). -/
+def InputsOk (failed : vf_engine.Hydrators) (g : vf_engine.RuleGuard) : Bool :=
+  failed.val &&& g.requirements.val == 0
+
+/-- The request's facts contradict the guard's mask (engine.rs:247, 260). -/
+def Mismatched (facts : U64) (m : U64 × U64) : Bool :=
+  (facts.val ^^^ m.2.val) &&& m.1.val != 0
+
+/-- **The assumption: the guard of one rule is sound in this request.** If the
+rule's inputs loaded, a fact mismatch or a missing required label means the
+rule is `False`, and an exact guard means it is `True`. This is what
+`RuleGuard::compile` (`compiled.rs:96-120`) is meant to guarantee; it is not
+proved here. -/
+structure GuardSound (failed : vf_engine.Hydrators) (facts : U64) (m : U64 × U64) (e : Entry) :
+    Prop where
+  skip : InputsOk failed e.2 = true → (Mismatched facts m = true ∨ e.2.rejects = true) →
+    e.1.2.1.truth = .False
+  exact : InputsOk failed e.2 = true → e.2.exact = true → e.1.2.1.truth = .True
+
+/-- A policy as `Policy::gated` builds it (engine.rs:66-104): one hot mask per
+rule, `has_experiments` set when some rule has an experiment, and every guard
+sound in this request. -/
+structure PolicyOk (p : vf_engine.Policy) (failed : vf_engine.Hydrators) (facts : U64) : Prop where
+  len : p.hot_masks.length = p.rules.length
+  sound : ∀ m e, (m, e) ∈ p.hot_masks.val.zip p.rules.val → GuardSound failed facts m e
+  experiments : p.has_experiments = false → ∀ e ∈ p.rules.val, e.1.2.2 = none
+
+/-! ## The model: one rule -/
+
+/-- One rule of `foldFast`, before any terminal verdict. -/
+def stepRow (applies : Nat → Bool) (r : Row P Unit) (s : Folded P) : Folded P :=
+  if r.truthFast = .ff then s
+  else advance applies r r.truthFast
+    (if r.truthFast.resolvesTrue && !r.kind.suppressedBy s.decision.filled then r.complete
+      else none) s
+
+theorem foldFast_cons (applies : Nat → Bool) (r : Row P Unit) (rs : List (Row P Unit))
+    (s : Folded P) :
+    foldFast applies (r :: rs) s =
+      if s.terminal.isSome then s else foldFast applies rs (stepRow applies r s) := by
+  simp only [foldFast, stepRow]
+  split
+  · rfl
+  · split <;> rfl
+
+theorem admitsDefaults_of_suppressed {k : ActionKind} {f : Filled} (h : k.suppressedBy f = true) :
+    k.admitsDefaults f = false := by
+  simp [ActionKind.admitsDefaults, h]
+
+/-- Stepping a rule whose slot is already filled changes nothing, which is why
+the guarded fold may skip it. -/
+theorem advance_suppressed (applies : Nat → Bool) (r : Row P Unit) (truth : Truth) (s : Folded P)
+    (h : r.kind.suppressedBy s.decision.filled = true) : advance applies r truth none s = s := by
+  have ha := admitsDefaults_of_suppressed h
+  have hadm : admitted truth r.kind s.decision.filled = 0 := by
+    unfold admitted; split <;> simp [ha]
+  obtain ⟨⟨li, me, en, df⟩, t, ex⟩ := s
+  simp only [Decision.filled] at h hadm
+  cases hexp : r.experiment <;>
+    simp [advance, Decision.step, Decision.filled, hadm, h, Defaults.admit_zero, hexp]
+
+theorem stepRow_ff (applies : Nat → Bool) (r : Row P Unit) (s : Folded P)
+    (h : r.truthFast = .ff) : stepRow applies r s = s := by
+  simp [stepRow, h]
+
+theorem stepRow_suppressed (applies : Nat → Bool) (r : Row P Unit) (s : Folded P)
+    (h : r.kind.suppressedBy s.decision.filled = true) : stepRow applies r s = s := by
+  unfold stepRow
+  split
+  · rfl
+  · simp only [h, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+    exact advance_suppressed applies r _ s h
+
+/-- Why the guarded fold may skip a rule: its slot is filled, or it is `False`. -/
+theorem stepRow_skip (applies : Nat → Bool) {failed : vf_engine.Hydrators} {facts : U64}
+    {m : U64 × U64} (e : Entry) (s : Folded P) (hs : GuardSound failed facts m e)
+    (h : (absKind e.2.kind).suppressedBy s.decision.filled = true ∨
+      (InputsOk failed e.2 = true ∧ (Mismatched facts m = true ∨ e.2.rejects = true)) ∨
+      e.1.2.1.truth = .False) :
+    stepRow applies (absRow e) s = s := by
+  rcases h with h | ⟨hi, hm⟩ | h
+  · exact stepRow_suppressed _ _ _ h
+  · exact stepRow_ff _ _ _ (by rw [absRow_truthFast, hs.skip hi hm]; rfl)
+  · exact stepRow_ff _ _ _ (by rw [absRow_truthFast, h]; rfl)
+
+/-- An exact guard only answers `True` for a rule that is `True`. -/
+theorem truth_eq {failed : vf_engine.Hydrators} {facts : U64} {m : U64 × U64} {e : Entry}
+    (hs : GuardSound failed facts m e) {ok' : Bool} (hok : ok' = true → InputsOk failed e.2 = true) :
+    (if e.2.exact && ok' then vf_engine.Truth.True else e.1.2.1.truth) = e.1.2.1.truth := by
+  cases hx : e.2.exact <;> cases ok' <;> simp
+  exact (hs.exact (hok rfl) hx).symm
+
+theorem inputsOk_of_nf {failed : vf_engine.Hydrators} {g : vf_engine.RuleGuard}
+    (h : (failed.val == 0) = true) : InputsOk failed g = true := by
+  simp at h; simp [InputsOk, h]
+
 /-! ## Small helpers -/
+
+theorem suppressed_by_eq (k : vf_engine.ActionKind) (f : vf_engine.Filled) :
+    vf_engine.ActionKind.suppressed_by k f = ok ((absKind k).suppressedBy (absFilled f)) := by
+  obtain ⟨_ | _, _ | _, _ | _⟩ := f <;> cases k <;>
+    simp [vf_engine.ActionKind.suppressed_by, absKind, absFilled, ActionKind.suppressedBy]
+
+theorem map_ite' (c : Prop) [Decidable c] (a : Option vf_engine.Contribution) :
+    Option.map absContribution (if c then a else none) = if c then a.map absContribution else none := by
+  split <;> rfl
+
+theorem if_ok {α} (c : Prop) [Decidable c] (a b : α) :
+    (if c then (ok a : Result α) else ok b) = ok (if c then a else b) := by
+  split <;> rfl
 
 @[step]
 theorem is_false_spec (t : vf_engine.Truth) :
@@ -69,47 +205,41 @@ theorem is_false_spec (t : vf_engine.Truth) :
   rcases t with _ | _ | ⟨_, _⟩ <;> simp [vf_engine.is_false, absTruth]
 
 @[step]
-theorem completes_spec (total : Bool) (t : vf_engine.Truth) (after : Bool)
-    (k : vf_engine.ActionKind) (f : vf_engine.Filled) :
-    vf_engine.completes total t after k f ⦃ b =>
-      b = ((absTruth t).resolvesTrue &&
-        (total || (!after && ((absKind k).keptBy (absFilled f)).isNone))) ⦄ := by
-  unfold vf_engine.completes
-  step*
-  rw [← o_post]; clear o_post; cases o <;> simp_all
-
-@[step]
 theorem completed_if_spec (c : Bool) (x : Option vf_engine.Contribution) :
-    vf_engine.completed_if c x ⦃ o => o = if c then some x else none ⦄ := by
-  cases c <;> simp [vf_engine.completed_if, core.bool.Bool.then_true, core.bool.Bool.then_false,
-    vf_engine.completed_if.closure.Insts.CoreOpsFunctionFnOnceTupleOptionContribution,
-    vf_engine.completed_if.closure.Insts.CoreOpsFunctionFnOnceTupleOptionContribution.call_once]
+    vf_engine.completed_if c x ⦃ o => o = if c then x else none ⦄ := by
+  cases c <;> simp [vf_engine.completed_if]
+
+theorem u64_bne_zero (y : U64) : (y != 0#u64) = (y.val != 0) := by
+  have : (y = 0#u64) ↔ y.val = 0 := ⟨fun e => by rw [e]; rfl, fun e => UScalar.eq_of_val_eq e⟩
+  rw [Bool.eq_iff_iff]; simp [bne_iff_ne, this]
+
+theorem mismatched_eq (facts mask expected : U64) :
+    vf_engine.mismatched facts mask expected = ok (Mismatched facts (mask, expected)) := by
+  simp [vf_engine.mismatched, lift, Mismatched, u64_bne_zero]
 
 @[step]
-theorem diagnostic_of_spec (t : Bool) (c : Option (Option vf_engine.Contribution)) :
-    vf_engine.diagnostic_of t c ⦃ _ => True ⦄ := by
-  cases t <;> simp [vf_engine.diagnostic_of]
+theorem mismatched_spec (facts mask expected : U64) :
+    vf_engine.mismatched facts mask expected ⦃ b => b = Mismatched facts (mask, expected) ⦄ := by
+  rw [mismatched_eq]; simp
 
 @[step]
-theorem flatten_spec (c : Option (Option vf_engine.Contribution)) :
-    vf_engine.flatten c ⦃ x => x = c.bind id ⦄ := by
-  rcases c with _ | _ <;> simp [vf_engine.flatten]
-
-theorem changes_verdict_eq (e : vf_engine.Effect) :
-    vf_engine.Effect.changes_verdict e = ok (absEffect e).changesVerdict := by
-  cases e <;> rfl
+theorem rule_truth_spec (exact ok' : Bool) (rule : vf_engine.Rule) :
+    vf_engine.rule_truth exact ok' rule ⦃ t => t = if exact && ok' then .True else rule.truth ⦄ := by
+  cases exact <;> cases ok' <;> simp [vf_engine.rule_truth]
 
 @[step]
-theorem exposes_spec (e : vf_engine.Effect) (h : vf_engine.Hydrators) :
-    vf_engine.exposes e h ⦃ b => b = ((absEffect e).changesVerdict || h.val != 0) ⦄ := by
-  simp only [vf_engine.exposes, changes_verdict_eq, vf_engine.Hydrators.is_empty]
-  have : (h = 0#u64) ↔ h.val = 0 := ⟨fun h' => by rw [h']; rfl, fun h' => UScalar.eq_of_val_eq h'⟩
-  by_cases hv : h.val = 0 <;> cases (absEffect e).changesVerdict <;> simp [this, hv]
+theorem rejects_labels_spec (g : vf_engine.RuleGuard) :
+    vf_engine.RuleGuard.rejects_labels g ⦃ b => b = g.rejects ⦄ := by
+  simp [vf_engine.RuleGuard.rejects_labels]
 
 @[step]
-theorem skipped_effect_spec (x : Bool) (e : vf_engine.Effect) :
-    vf_engine.skipped_effect x e ⦃ e' => e' = if x then .SkippedByExperiment else e ⦄ := by
-  cases x <;> simp [vf_engine.skipped_effect]
+theorem skips_spec (nf ok' : Bool) (facts mask expected : U64) (g : vf_engine.RuleGuard)
+    (f : vf_engine.Filled) :
+    vf_engine.skips nf ok' facts mask expected g f ⦃ b =>
+      b = (if nf then (absKind g.kind).suppressedBy (absFilled f) || g.rejects
+        else ok' && (Mismatched facts (mask, expected) || g.rejects)) ⦄ := by
+  unfold vf_engine.skips
+  cases nf <;> cases ok' <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> step*
 
 @[step]
 theorem applies_loop_spec (es : vf_engine.Experiments) (x : vf_engine.Experiment) (found : Bool)
@@ -209,8 +339,7 @@ theorem step_engLen (d : Decision P) (id : Nat) (n : String) (k : ActionKind) (t
   unfold Decision.step
   rcases d with ⟨li, me, en, df⟩
   rcases en with _ | ⟨v, _, _⟩ <;> rcases c with _ | (_ | _ | _ | _ | _) <;>
-    simp only [] <;> split <;> split <;> simp [engLen, addReason]
-  -- Left over: adding a reason to an existing engagement, which grows it by at most one.
+    simp only [] <;> split <;> simp [engLen, addReason]
   split <;> simp
 
 theorem hcap_of_engLen (d : vf_engine.Decision) (h : engLen (absDecision d) ≤ Usize.max) :
@@ -229,189 +358,202 @@ theorem step_on_spec (d : vf_engine.Decision) (sk : Bool) (id : vf_engine.RuleId
     vf_engine.step_on d sk id by_ kind truth c ⦃ r =>
       let o := Decision.step (P := P) (absDecision d) id.val (absName by_) (absKind kind)
         (absTruth truth) (c.map absContribution)
-      r.1.1.map absVerdict = o.terminal ∧ absEffect r.1.2.1 = o.effect ∧ r.1.2.2.val = o.reads ∧
+      r.1.terminal.map absVerdict = o.terminal ∧ r.1.changed = o.changed ∧
         absDecision r.2 = (if sk then absDecision d else o.decision) ∧
         engLen (absDecision r.2) ≤ engLen (absDecision d) + 1 ⦄ := by
   unfold vf_engine.step_on
-  cases sk <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> step*
   have hlen := step_engLen (absDecision d) id.val (absName by_) (absKind kind) (absTruth truth)
     (c.map absContribution)
-  rw [r_post] at hlen ⊢
-  exact ⟨rfl, rfl, rfl, rfl, hlen⟩
+  cases sk <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> step*
 
 @[step]
-theorem settle_spec (sk x : Bool) (e : vf_engine.Effect) (h : vf_engine.Hydrators)
-    (sel t : Option vf_engine.Verdict) :
-    vf_engine.settle sk x e h sel t ⦃ r =>
-      r.2 = (if sk then t else sel.or t) ∧
-        (r.1.1, r.1.2.val) = (if sk then (if x then .SkippedByExperiment else e, 0) else (e, h.val)) ⦄ := by
-  unfold vf_engine.settle vf_engine.Hydrators.empty
-  cases sk <;> simp only [Bool.false_eq_true, ↓reduceIte]
-  · cases sel <;> simp
-  · step*
-
-/-- The model's `advance` on the abstraction of a rule and a state. -/
-abbrev modelAdvance (es : vf_engine.Experiments) (w : Wired) (completed : Option (Option vf_engine.Contribution))
-    (d : vf_engine.Decision) (t : Option vf_engine.Verdict) :=
-  advance (absApplies es.on.val) (absRow w) (absTruth w.2.1.truth)
-    ((completed.bind id).map absContribution) (absState es d t)
+theorem settle_spec (sk : Bool) (sel t : Option vf_engine.Verdict) :
+    vf_engine.settle sk sel t ⦃ r => r = if sk then t else sel.or t ⦄ := by
+  unfold vf_engine.settle
+  cases sk <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> [cases sel <;> simp; simp]
 
 @[step]
-theorem advance_spec (completed : Option (Option vf_engine.Contribution)) (by_ : vf_engine.Name)
-    (rule : vf_engine.Rule) (x : Option vf_engine.Experiment) (es : vf_engine.Experiments)
-    (d : vf_engine.Decision) (t : Option vf_engine.Verdict)
-    (hcap : engLen (absDecision d) ≤ Usize.max) (hexp : es.exposed.length < Usize.max) :
-    vf_engine.advance false completed by_ rule x es d t ⦃ r =>
-      absState r.2.1 r.2.2.1 r.2.2.2 = (modelAdvance es (by_, rule, x) completed d t).1 ∧
-        r.2.1.on = es.on ∧ r.2.1.exposed.length ≤ es.exposed.length + 1 ∧
-        engLen (absDecision r.2.2.1) ≤ engLen (absDecision d) + 1 ⦄ := by
-  have hc := hcap_of_engLen d hcap
-  unfold vf_engine.advance
-  simp only [Bool.false_eq_true, ↓reduceIte]
+theorem step_gated_spec (f : vf_engine.Folded) (es : vf_engine.Experiments) (w : Wired)
+    (k : vf_engine.ActionKind) (t : vf_engine.Truth) (c : Option vf_engine.Contribution)
+    (hcap : engLen (absDecision f.decision) ≤ Usize.max) (hexp : es.exposed.length < Usize.max) :
+    vf_engine.step_gated f es w k t c ⦃ x =>
+      absState x.2 x.1.decision x.1.terminal =
+          advance (absApplies es.on.val) (rowOf w k) (absTruth t) (c.map absContribution)
+            (absState es f.decision f.terminal) ∧
+        x.2.on = es.on ∧ x.2.exposed.length ≤ es.exposed.length + 1 ∧
+        engLen (absDecision x.1.decision) ≤ engLen (absDecision f.decision) + 1 ⦄ := by
+  have hc := hcap_of_engLen f.decision hcap
+  obtain ⟨by_, rule, x⟩ := w
+  unfold vf_engine.step_gated
   step*
-  refine ⟨?_, experiments1_post, experiments1_post2, selected_post4⟩
-  subst contribution_post terminal1_post exposes1_post
-  rw [selected_post1, selected_post2] at experiments1_post1
+  refine ⟨?_, experiments1_post, experiments1_post2, outcome_post3⟩
+  simp only [advance, absState, rowOf]
+  rw [experiments1_post1, outcome_post2, terminal_post, outcome_post1]
   rcases x with _ | xv
-  · simp only [Option.map_none] at skipped1_post experiments1_post1
+  · simp only [Option.map_none] at skipped1_post ⊢
     subst skipped1_post
-    simp only [modelAdvance, advance, absState, absRow_experiment, absRow_id, absRow_name, absRow_kind,
-      Option.map_none]
-    simp_all [map_or_eq]
-  · simp only [Option.map_some] at skipped1_post experiments1_post1
-    simp only [modelAdvance, advance, absState, absRow_experiment, absRow_id, absRow_name, absRow_kind,
-      Option.map_some]
+    simp [map_or_eq, outcome_post]
+  · simp only [Option.map_some] at skipped1_post ⊢
     subst skipped1_post
-    by_cases ha : absApplies es.on.val xv.val = true <;> simp_all [map_or_eq]
+    by_cases ha : absApplies es.on.val xv.val = true <;> simp [ha, map_or_eq, outcome_post] <;>
+      rfl
+
+@[step]
+theorem step_rule_spec (ne : Bool) (f : vf_engine.Folded) (es : vf_engine.Experiments) (w : Wired)
+    (k : vf_engine.ActionKind) (t : vf_engine.Truth) (c : Option vf_engine.Contribution)
+    (hne : ne = true → w.2.2 = none)
+    (hcap : engLen (absDecision f.decision) ≤ Usize.max) (hexp : es.exposed.length < Usize.max) :
+    vf_engine.step_rule ne f es w k t c ⦃ x =>
+      absState x.2 x.1.decision x.1.terminal =
+          advance (absApplies es.on.val) (rowOf w k) (absTruth t) (c.map absContribution)
+            (absState es f.decision f.terminal) ∧
+        x.2.on = es.on ∧ x.2.exposed.length ≤ es.exposed.length + 1 ∧
+        engLen (absDecision x.1.decision) ≤ engLen (absDecision f.decision) + 1 ⦄ := by
+  unfold vf_engine.step_rule
+  cases ne
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact step_gated_spec f es w k t c hcap hexp
+  · have hc := hcap_of_engLen f.decision hcap
+    have hx := hne rfl
+    obtain ⟨by_, rule, x⟩ := w
+    simp only at hx
+    subst hx
+    simp only [↓reduceIte]
+    have hlen := step_engLen (absDecision f.decision) rule.id.val (absName by_) (absKind k)
+      (absTruth t) (c.map absContribution)
+    step*
+    and_intros
+    all_goals try omega
+    · simp [advance, absState, rowOf, outcome_post, terminal_post, map_or_eq]
+    · rw [outcome_post] at hlen; exact hlen
 
 /-! ## The loop -/
 
-abbrev NT := vf_engine.NoTrace.Insts.Vf_engineObserver
+theorem zip_get_mem {α β} (l₁ : List α) (l₂ : List β) (j : Nat) (h₁ : j < l₁.length)
+    (h₂ : j < l₂.length) : (l₁[j], l₂[j]) ∈ l₁.zip l₂ := by
+  have : (l₁.zip l₂)[j]'(by simp [h₁, h₂]) = (l₁[j], l₂[j]) := by simp
+  rw [← this]; exact List.getElem_mem _
+
+theorem inputsOk_iff (failed : vf_engine.Hydrators) (g : vf_engine.RuleGuard) (h : vf_engine.Hydrators)
+    (hh : h.val = failed.val &&& g.requirements.val) : (h.val == 0) = InputsOk failed g := by
+  simp [InputsOk, hh]
 
 @[step]
-theorem fold_loop_spec (rules : Slice Wired) (es : vf_engine.Experiments) (o : vf_engine.NoTrace)
-    (d : vf_engine.Decision) (t : Option vf_engine.Verdict) (i : Usize) (hi : i.val ≤ rules.length)
-    (hcap : engLen (absDecision d) + (rules.length - i.val) ≤ Usize.max)
-    (hexp : es.exposed.length + (rules.length - i.val) ≤ Usize.max) :
-    vf_engine.fold_from_loop NT rules es o d t i ⦃ r =>
-      absState r.1 r.2.2.1 r.2.2.2 =
-          foldFast (absApplies es.on.val) ((rules.val.drop i.val).map absRow) (absState es d t) ∧
-        r.1.on = es.on ∧
-        engLen (absDecision r.2.2.1) ≤ engLen (absDecision d) + (rules.length - i.val) ∧
-        r.1.exposed.length ≤ es.exposed.length + (rules.length - i.val) ⦄ := by
+theorem intersection_spec (a b : vf_engine.Hydrators) :
+    vf_engine.Hydrators.intersection a b ⦃ c => c.val = a.val &&& b.val ⦄ := by
+  simp [vf_engine.Hydrators.intersection, lift, UScalar.val_and]
+
+theorem fold_loop_spec (p : vf_engine.Policy) (failed : vf_engine.Hydrators) (facts : U64)
+    (hok : PolicyOk p failed facts) (es : vf_engine.Experiments) (d : vf_engine.Folded)
+    (i : Usize) (hi : i.val ≤ p.rules.length)
+    (hcap : engLen (absDecision d.decision) + (p.rules.length - i.val) ≤ Usize.max)
+    (hexp : es.exposed.length + (p.rules.length - i.val) ≤ Usize.max) :
+    vf_engine.fold_from_loop p.rules p.hot_masks failed es facts d (failed.val == 0)
+      (¬ p.has_experiments) i ⦃ r =>
+      absState r.2 r.1.decision r.1.terminal =
+          foldFast (absApplies es.on.val) ((p.rules.val.drop i.val).map absRow)
+            (absState es d.decision d.terminal) ∧
+        r.2.on = es.on ∧
+        engLen (absDecision r.1.decision) ≤ engLen (absDecision d.decision) + (p.rules.length - i.val) ∧
+        r.2.exposed.length ≤ es.exposed.length + (p.rules.length - i.val) ⦄ := by
   unfold vf_engine.fold_from_loop
   apply loop.spec_decr_nat
-    (fun (p : vf_engine.Experiments × vf_engine.NoTrace × vf_engine.Decision ×
-      Option vf_engine.Verdict × Usize) => rules.length - p.2.2.2.2.val)
-    (fun p => p.2.2.2.2.val ≤ rules.length ∧ p.1.on = es.on ∧
-      engLen (absDecision p.2.2.1) + (rules.length - p.2.2.2.2.val) ≤ Usize.max ∧
-      p.1.exposed.length + (rules.length - p.2.2.2.2.val) ≤ Usize.max ∧
-      foldFast (absApplies es.on.val) ((rules.val.drop p.2.2.2.2.val).map absRow)
-          (absState p.1 p.2.2.1 p.2.2.2.1) =
-        foldFast (absApplies es.on.val) ((rules.val.drop i.val).map absRow) (absState es d t) ∧
-      engLen (absDecision p.2.2.1) + (rules.length - p.2.2.2.2.val) ≤
-        engLen (absDecision d) + (rules.length - i.val) ∧
-      p.1.exposed.length + (rules.length - p.2.2.2.2.val) ≤ es.exposed.length + (rules.length - i.val))
-  · rintro ⟨es', o', d', t', j⟩ ⟨hj, hon, hcap', hexp', hinv, hb1, hb2⟩
+    (fun (q : vf_engine.Experiments × vf_engine.Folded × Usize) => p.rules.length - q.2.2.val)
+    (fun q => q.2.2.val ≤ p.rules.length ∧ q.1.on = es.on ∧
+      engLen (absDecision q.2.1.decision) + (p.rules.length - q.2.2.val) ≤ Usize.max ∧
+      q.1.exposed.length + (p.rules.length - q.2.2.val) ≤ Usize.max ∧
+      foldFast (absApplies es.on.val) ((p.rules.val.drop q.2.2.val).map absRow)
+          (absState q.1 q.2.1.decision q.2.1.terminal) =
+        foldFast (absApplies es.on.val) ((p.rules.val.drop i.val).map absRow)
+          (absState es d.decision d.terminal) ∧
+      engLen (absDecision q.2.1.decision) + (p.rules.length - q.2.2.val) ≤
+        engLen (absDecision d.decision) + (p.rules.length - i.val) ∧
+      q.1.exposed.length + (p.rules.length - q.2.2.val) ≤ es.exposed.length + (p.rules.length - i.val))
+  · rintro ⟨es', f', j⟩ ⟨hj, hon, hcap', hexp', hinv, hb1, hb2⟩
     simp only at hj hon hcap' hexp' hinv hb1 hb2
+    have hlen := hok.len
     unfold vf_engine.fold_from_loop.body
-    simp only [vf_engine.NoTrace.Insts.Vf_engineObserver.TOTAL, vf_engine.NoTrace.Insts.Vf_engineObserver.row]
-    step*
-    -- `j < rules.len`: take rule `j`.
-    · have hjl : j.val < rules.length := by scalar_tac
-      rcases t with ⟨by_, rule, x⟩
-      have hdrop : rules.val.drop j.val = (by_, rule, x) :: rules.val.drop (j.val + 1) := by
-        rw [List.drop_eq_getElem_cons hjl, t_post]
-      rw [hdrop] at hinv
-      simp only [List.map_cons, foldFast] at hinv
-      step*
-      -- A verdict was already reached: the loop breaks, as `foldFast` stops.
-      · rename_i hts
-        simp only [absState, Option.isSome_map, hts, ↓reduceIte] at hinv
-        exact ⟨hinv, hon, by omega, by omega⟩
-      all_goals
-        have hnt : t'.isSome = false := by simpa using ‹¬t'.isSome = true›
-        simp only [absState, Option.isSome_map, absRow_truthFast, hnt, Bool.false_eq_true, ↓reduceIte] at hinv
-      -- The rule is `False`: skipped by both.
-      · rename_i hts
-        have hff : absTruth rule.truth = .ff := by simpa [hts] using b1_post
-        simp only [hff, ↓reduceIte] at hinv
-        refine ⟨by scalar_tac, hon, by omega, by omega, ?_, by omega, by omega, by omega⟩
-        simpa [absState, i2_post] using hinv
-      -- Otherwise: `advance`, matched against the model's `advance` by `advance_spec`.
-      · have hA := ‹absState experiments1 decision1 terminal1 = _›
-        have hOn := ‹experiments1.on = es'.on›
-        have hEx := ‹experiments1.exposed.length ≤ es'.exposed.length + 1›
-        have hnf : absTruth rule.truth ≠ .ff := by
-          intro hff; apply ‹¬_ = true›; simp [‹_ = decide (absTruth rule.truth = .ff)›, hff]
-        simp only [hnf, ↓reduceIte] at hinv
-        cases ‹vf_engine.Effect × U64›
-        step*
-        refine ⟨by scalar_tac, hOn.trans hon, by omega, by omega, ?_, by omega, by omega, by omega⟩
-        rw [i2_post, hA]
-        show _ = foldFast _ _
-          { decision := absDecision d, terminal := Option.map absVerdict t, exposed := absExposed es }
-        rw [← hinv]
-        unfold modelAdvance absState
-        rw [hon]
-        congr 3
-        subst completed_post b1_post
-        rw [← f_post]
-        clear t_post hdrop hinv hA
-        split <;> split <;> simp_all
-    -- `j = rules.len`: the loop ends, as `foldFast` does on `[]`.
-    · have : j.val = rules.length := by scalar_tac
-      simp only [this, List.drop_length, List.map_nil, foldFast] at hinv
+    by_cases hjl : j.val < p.rules.length
+    swap
+    · -- `j = rules.len`: the loop ends, as `foldFast` does on `[]`.
+      have hj' : j.val = p.rules.length := by omega
+      have : ¬ j < p.hot_masks.len := by scalar_tac
+      simp only [this, ↓reduceIte, WP.spec_ok]
+      simp only [hj', List.drop_length, List.map_nil, foldFast] at hinv
       exact ⟨hinv, hon, by omega, by omega⟩
+    have hjm : j.val < p.hot_masks.length := by omega
+    obtain ⟨e, he⟩ : ∃ e, p.rules.val[j.val]'hjl = e := ⟨_, rfl⟩
+    obtain ⟨m, hm⟩ : ∃ m, p.hot_masks.val[j.val]'hjm = m := ⟨_, rfl⟩
+    have hsound : GuardSound failed facts m e := hok.sound m e (by
+      rw [← he, ← hm]; exact zip_get_mem _ _ _ hjm hjl)
+    have hdrop : p.rules.val.drop j.val = e :: p.rules.val.drop (j.val + 1) := by
+      rw [List.drop_eq_getElem_cons hjl, he]
+    rw [hdrop, List.map_cons, foldFast_cons] at hinv
+    have hne : (!p.has_experiments) = true → e.1.2.2 = none := by
+      intro h; exact hok.experiments (by simpa using h) e (by rw [← he]; exact List.getElem_mem _)
+    have hcapS : engLen (absDecision f'.decision) ≤ Usize.max := by omega
+    have hexpS : es'.exposed.length < Usize.max := by omega
+    have hjs : j < p.hot_masks.len := by scalar_tac
+    simp only [hjs, ↓reduceIte]
+    clear hdrop
+    obtain ⟨⟨by_, rule, x⟩, g⟩ := e
+    obtain ⟨mk, ex⟩ := m
+    simp only at hne
+    have hne' : p.has_experiments = false → x = none := by simpa using hne
+    rcases ht : f'.terminal with _ | tv
+    · have hnext : foldFast (absApplies es.on.val) ((p.rules.val.drop (j.val + 1)).map absRow)
+          (stepRow (absApplies es.on.val) (absRow ((by_, rule, x), g)) (absState es' f'.decision none)) =
+          foldFast (absApplies es.on.val) ((p.rules.val.drop i.val).map absRow)
+            (absState es d.decision d.terminal) := by
+        rw [ht] at hinv; simpa [absState] using hinv
+      clear hinv
+      simp only [vf_engine.Hydrators.intersection, lift, is_empty_eq]
+      step*
+      all_goals
+        rw [hm] at mask_post
+        simp only [Prod.mk.injEq] at mask_post
+        obtain ⟨rfl, rfl⟩ := mask_post
+      all_goals try
+        rw [he] at wired_post
+        simp only [Prod.mk.injEq] at wired_post
+        obtain ⟨rfl, rfl⟩ := wired_post
+      all_goals try step*
+      all_goals try simp only [suppressed_by_eq]
+      all_goals try split
+      all_goals try step*
+      all_goals first
+        | (refine ⟨by omega, hon, by omega, by omega, ?_, by omega, by omega, by omega⟩
+           rw [index1_post, ht, ← hnext, stepRow_skip _ _ _ hsound]
+           clear hnext
+           first
+             | exact Or.inr (Or.inl ⟨inputsOk_of_nf ‹_›, Or.inl (by rwa [← b1_post])⟩)
+             | (simp_all [InputsOk, absTruth_eq_ff, ite_true_eq_false] <;> tauto))
+        | (refine ⟨by omega, by rw [folded1_post1, hon], by omega, by omega, ?_, by omega, by omega,
+             by omega⟩
+           rw [index1_post, folded1_post, ← hnext, hon, ht]
+           clear hnext
+           have htr : truth = rule.truth := by
+             rw [truth_post]
+             exact truth_eq (e := ((by_, rule, x), guard)) hsound
+               (fun h => by first | exact inputsOk_of_nf ‹_› | simpa [InputsOk] using h)
+           subst htr
+           simp only [stepRow, absRow_truthFast]
+           subst_vars
+           clear truth_post
+           congr 1
+           have hnf : ¬ absTruth rule.truth = .ff := by
+             simpa using ‹¬decide (absTruth rule.truth = Truth.ff) = true›
+           simp only [hnf, ↓reduceIte]
+           simp only [absRow, rowOf, absState, map_ite', f_post]
+           first
+             | simp [‹¬(absTruth rule.truth).resolvesTrue = true›]
+             | simp [← ‹true = (absTruth rule.truth).resolvesTrue›])
+    · rw [ht] at hinv
+      simp only [absState, Option.map_some, Option.isSome_some, ↓reduceIte] at hinv
+      step*
+      refine ⟨?_, hon, by omega, by omega⟩
+      simpa [absState, ht] using hinv
   · exact ⟨hi, rfl, hcap, hexp, rfl, le_refl _, le_refl _⟩
-
-/-! ## The serving fold -/
-
-@[step]
-theorem fold_from_spec (rules : Slice Wired) (es : vf_engine.Experiments) (o : vf_engine.NoTrace)
-    (start : vf_engine.Folded)
-    (hcap : engLen (absDecision start.decision) + rules.length ≤ Usize.max)
-    (hexp : es.exposed.length + rules.length ≤ Usize.max) :
-    vf_engine.fold_from NT rules es o start ⦃ r =>
-      absState r.2.1 r.1.decision r.1.terminal =
-          foldFast (absApplies es.on.val) (rules.val.map absRow)
-            (absState es start.decision start.terminal) ∧
-        r.2.1.on = es.on ∧
-        engLen (absDecision r.1.decision) ≤ engLen (absDecision start.decision) + rules.length ∧
-        r.2.1.exposed.length ≤ es.exposed.length + rules.length ⦄ := by
-  unfold vf_engine.fold_from
-  step*
-  simp_all
-
-/-- **The extracted serving fold computes exactly the model's `foldFast`.** It
-never fails as long as the engagement reasons and exposure log already held,
-plus one per rule, fit in a `usize`. -/
-theorem fold_fast_refines (rules : Slice Wired) (es : vf_engine.Experiments)
-    (start : vf_engine.Folded)
-    (hcap : engLen (absDecision start.decision) + rules.length ≤ Usize.max)
-    (hexp : es.exposed.length + rules.length ≤ Usize.max) :
-    vf_engine.fold_fast rules es start ⦃ r =>
-      absState r.2 r.1.decision r.1.terminal =
-          foldFast (absApplies es.on.val) (rules.val.map absRow)
-            (absState es start.decision start.terminal) ∧
-        r.2.on = es.on ⦄ := by
-  unfold vf_engine.fold_fast
-  step*
-
-/-- From a fresh decision and an empty exposure log, the serving fold never
-fails and computes exactly the model's `foldFast`. -/
-theorem fold_fast_refines_fresh (rules : Slice Wired) (es : vf_engine.Experiments)
-    (start : vf_engine.Folded) (hfresh : start.decision.engagement = none)
-    (hempty : es.exposed.length = 0) :
-    vf_engine.fold_fast rules es start ⦃ r =>
-      absState r.2 r.1.decision r.1.terminal =
-          foldFast (absApplies es.on.val) (rules.val.map absRow)
-            (absState es start.decision start.terminal) ∧
-        r.2.on = es.on ⦄ := by
-  have hlen : rules.length ≤ Usize.max := by scalar_tac
-  apply fold_fast_refines
-  · simp [engLen, absDecision, hfresh, hlen]
-  · simp [hempty, hlen]
 
 /-- `Decision::finish` refines the model's. -/
 theorem finish_refines (d : vf_engine.Decision) :

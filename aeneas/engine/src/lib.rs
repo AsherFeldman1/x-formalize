@@ -1,18 +1,24 @@
-//! The core of xai-org/x-algorithm's visibility rule engine, at c0101e4, cut
+//! The core of xai-org/x-algorithm's visibility rule engine, at 0045f53, cut
 //! down to what Aeneas extracts. Sources:
-//!   visibility-filtering/rules/action_kind.rs  (ActionKind, Filled, Effect, Bucket, Defaults)
-//!   visibility-filtering/rules/engine.rs:120-232  (Folded, fold_from, finish)
-//!   visibility-filtering/rules/engine.rs:371-399  (PostPolicy::fold_post)
-//!   visibility-filtering/hydration/hydrator.rs:774-780  (must_have, has_must_have)
-//!   visibility-filtering/rules/engine.rs:234-321  (Decision, step, finish)
-//!   visibility-filtering/rules/rule_spec/observed.rs:46-70  (Observer, NoTrace)
-//!   visibility-filtering/rules/rule_spec.rs:514-524  (Truth, resolves_true)
-//!   visibility-filtering/models/verdict.rs:40-47,140-158,198-222,364-373
-//!     (Notice::kind, Withholding::kind, Decided, LimitedEngagement, Evaluation)
+//!   visibility-filtering/rules/action_kind.rs:6-138
+//!     (ActionKind, Filled, severity, suppressed_by, admits_defaults, bucket,
+//!     Bucket, Defaults)
+//!   visibility-filtering/rules/engine.rs:31-39  (Wired, Policy)
+//!   visibility-filtering/rules/engine.rs:199-336  (Folded, step_gated, fold_from, finish)
+//!   visibility-filtering/rules/engine.rs:338-430  (StepOutcome, Decision, step, finish)
+//!   visibility-filtering/rules/engine.rs:501-550  (PostPolicy::fold_post)
+//!   visibility-filtering/rules/rule_spec/compiled.rs:87-93,123-139  (RuleGuard)
+//!   visibility-filtering/hydration/hydrator.rs:803-809  (must_have, has_must_have)
+//!   visibility-filtering/rules/rule_spec.rs:431-437,517-527  (Contribution, Truth)
+//!   visibility-filtering/models/verdict.rs:21-46,140-153,202-230,367-379
+//!     (Verdict, Notice::kind, Decided, Withholding::kind, LimitedEngagement,
+//!     Evaluation)
 //!
 //! Function bodies are copied verbatim except where marked REWRITE. Payload
 //! types (drop reasons, notices, ...) and rule names are stand-ins: the Lean
 //! model treats them as abstract, and the engine only moves them around.
+//! Rule conditions are not extracted: each rule carries its truth in this
+//! request, and each guard the answer of `rejects_labels`.
 #![allow(dead_code)]
 
 // ---- stand-ins -------------------------------------------------------------
@@ -44,7 +50,7 @@ impl Hydrators {
     }
 }
 
-/// `MUST_HAVE` (hydrator.rs:744-754): the hydrators that are not best-effort.
+/// `MUST_HAVE` (hydrator.rs:762-772): the hydrators that are not best-effort.
 /// Upstream computes it from the hydrator list; the proofs never inspect it.
 pub const MUST_HAVE: Hydrators = Hydrators(0x0000_0000_ffff_ffff);
 
@@ -98,7 +104,7 @@ pub struct LimitedEngagementReason(pub u32);
 
 // ---- rule_spec.rs ----------------------------------------------------------
 
-// Derives that `step` does not use are dropped (Aeneas would emit them as axioms).
+// Derives that the fold does not use are dropped (Aeneas would emit them as axioms).
 #[derive(Clone, Copy)]
 pub enum Truth {
     True,
@@ -210,23 +216,12 @@ impl ActionKind {
         }
     }
 
-    pub const fn kept_by(self, filled: Filled) -> Option<Effect> {
+    pub const fn suppressed_by(self, filled: Filled) -> bool {
         match self {
-            Self::LabelInterstitial if filled.label_interstitial => {
-                Some(Effect::KeptEarlierLabelInterstitial)
-            }
-            Self::MediaRestriction if filled.media => Some(Effect::KeptEarlierMedia),
-            Self::SoftIntervention if filled.label_interstitial => {
-                Some(Effect::KeptEarlierLabelInterstitial)
-            }
-            Self::SoftIntervention if filled.media => Some(Effect::KeptEarlierMediaInsteadOfFosnr),
-            Self::Appealable
-            | Self::Drop
-            | Self::Tombstone
-            | Self::LabelInterstitial
-            | Self::MediaRestriction
-            | Self::SoftIntervention
-            | Self::LimitedEngagement => None,
+            Self::LabelInterstitial => filled.label_interstitial,
+            Self::MediaRestriction => filled.media,
+            Self::SoftIntervention => filled.label_interstitial || filled.media,
+            Self::Appealable | Self::Drop | Self::Tombstone | Self::LimitedEngagement => false,
         }
     }
 
@@ -237,7 +232,7 @@ impl ActionKind {
             Self::LimitedEngagement => filled.engagement,
             Self::Appealable | Self::Drop | Self::Tombstone | Self::SoftIntervention => false,
         };
-        !own_slot_filled && self.kept_by(filled).is_none()
+        !own_slot_filled && !self.suppressed_by(filled)
     }
 
     pub const fn bucket(self) -> Bucket {
@@ -252,96 +247,54 @@ impl ActionKind {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Effect {
-    DidNotApply,
-    Decided,
-    AfterTerminal,
-    FilledMedia,
-    KeptEarlierMedia,
-    KeptEarlierMediaInsteadOfFosnr,
-    FilledLabelInterstitial,
-    KeptEarlierLabelInterstitial,
-    FilledEngagement,
-    AddedEngagementReason,
-    DuplicateEngagementReason,
-    SkippedByExperiment,
-}
-
-impl Effect {
-    pub const fn changes_verdict(self) -> bool {
-        match self {
-            Self::Decided
-            | Self::FilledMedia
-            | Self::FilledLabelInterstitial
-            | Self::FilledEngagement
-            | Self::AddedEngagementReason => true,
-            Self::DidNotApply
-            | Self::AfterTerminal
-            | Self::KeptEarlierMedia
-            | Self::KeptEarlierMediaInsteadOfFosnr
-            | Self::KeptEarlierLabelInterstitial
-            | Self::DuplicateEngagementReason
-            | Self::SkippedByExperiment => false,
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
 pub enum Bucket {
-    Withholding = 0,
-    Media = 1,
-    Engagement = 2,
+    Withholding,
+    Media,
+    Engagement,
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct Defaults([Hydrators; 3]);
+pub struct Defaults {
+    withholding: Hydrators,
+    media: Hydrators,
+    engagement: Hydrators,
+}
 
 impl Defaults {
-    pub fn get(self, bucket: Bucket) -> Hydrators {
-        self.0[bucket as usize]
-    }
-
     pub fn admit(&mut self, bucket: Bucket, reads: Hydrators) {
-        self.0[bucket as usize] = self.0[bucket as usize].union(reads);
+        // REWRITE: `let slot = match bucket { .. => &mut self.withholding, .. };
+        // *slot = slot.union(reads);`, with the update written in each arm.
+        match bucket {
+            Bucket::Withholding => self.withholding = self.withholding.union(reads),
+            Bucket::Media => self.media = self.media.union(reads),
+            Bucket::Engagement => self.engagement = self.engagement.union(reads),
+        }
     }
 
-    pub fn relied_on_by(self, verdict: &Verdict) -> Self {
+    pub fn relied_on_by(self, verdict: &Verdict) -> Hydrators {
         let keep = match verdict {
             Verdict::Withheld(decided) => decided.value.kind().bucket(),
             Verdict::Fosnr(decided) => decided.value.kind().bucket(),
-            Verdict::Shown { .. } => return self,
+            Verdict::Shown { .. } => Bucket::Engagement,
         };
-        let mut retained = Self::default();
-        // REWRITE: `for bucket in [Bucket::Withholding, Bucket::Media, Bucket::Engagement]`,
-        // iterated by index; `bucket <= keep` compares discriminants, as the
-        // derived `PartialOrd` does.
-        let buckets = [Bucket::Withholding, Bucket::Media, Bucket::Engagement];
-        let mut i = 0;
-        while i < 3 {
-            let bucket = buckets[i];
-            if bucket as u8 <= keep as u8 {
-                retained.admit(bucket, self.get(bucket));
-            }
-            i += 1;
+        match keep {
+            Bucket::Withholding => self.withholding,
+            Bucket::Media => self.withholding.union(self.media),
+            Bucket::Engagement => self.withholding.union(self.media).union(self.engagement),
         }
-        retained
-    }
-
-    pub fn all(self) -> Hydrators {
-        self.0[0].union(self.0[1]).union(self.0[2])
     }
 }
 
-// ---- experiments, observer: stand-ins ----------------------------------------
+// ---- experiments: stand-in -------------------------------------------------
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Experiment(pub u32);
 
-/// `ExperimentSet` as the fold sees it through `context.experiments()`
+/// `RequestExperiments` as the fold sees it through `context.experiments()`
 /// (rules/experiment.rs:118-126): which experiments apply to this request, and
-/// the exposures recorded so far. REWRITE: upstream records exposures in an
-/// atomic bitset; here they are a log.
+/// the exposures recorded so far. REWRITE: upstream decides `applies` from the
+/// experiment's shape and records exposures in an atomic bitset; here the
+/// experiments that apply are a list and exposures are a log.
 pub struct Experiments {
     pub on: Vec<Experiment>,
     pub exposed: Vec<Experiment>,
@@ -365,46 +318,66 @@ impl Experiments {
     }
 }
 
-/// `observed::Observer`, reduced to what `fold_from` uses.
-pub trait Observer {
-    const TOTAL: bool;
-    fn row(&mut self, by: Name, truth: Truth, effect: Effect, kind: ActionKind,
-           defaults_admitted: Hydrators, diagnostic: Option<Option<Contribution>>);
-    fn retained(&mut self, defaults: Defaults);
-}
+// ---- rules: stand-ins ------------------------------------------------------
 
-/// `observed::NoTrace` (observed.rs:46-70): the observer serving uses.
-pub struct NoTrace;
-
-impl Observer for NoTrace {
-    const TOTAL: bool = false;
-    fn row(&mut self, _: Name, _: Truth, _: Effect, _: ActionKind, _: Hydrators,
-           _: Option<Option<Contribution>>) {}
-    fn retained(&mut self, _: Defaults) {}
-}
-
-/// A wired rule, with its evaluation in this request precomputed: `truth` is
-/// `observed::evaluate_rule(rule, context, ..).0` and `complete` is
-/// `action.complete(context).0`. Both are pure functions of the rule and the
+/// A rule, with its evaluation in this request precomputed: `truth` is
+/// `observed::evaluate_rule(rule, context)` and `complete` is
+/// `rule.action.complete(context)`. Both are pure functions of the rule and the
 /// request, so the fold may read them as fields.
 #[derive(Clone, Copy)]
 pub struct Rule {
     pub id: RuleId,
-    pub kind: ActionKind,
     pub truth: Truth,
     pub complete: Option<Contribution>,
 }
 
+/// `RuleGuard` (compiled.rs:87-93). The two required labels are replaced by
+/// the answer `rejects_labels` gives in this request.
+#[derive(Clone, Copy)]
+pub struct RuleGuard {
+    pub requirements: Hydrators,
+    pub kind: ActionKind,
+    pub exact: bool,
+    pub rejects: bool,
+}
+
+impl RuleGuard {
+    /// `rejects_labels(author, post)` (compiled.rs:123-139), precomputed.
+    pub fn rejects_labels(&self) -> bool {
+        self.rejects
+    }
+}
+
+pub type Wired = (Name, Rule, Option<Experiment>);
+
+/// `Policy` (engine.rs:33-39), without the fields only startup reads
+/// (`used_facts`, `hydrators`).
+pub struct Policy {
+    pub rules: Vec<(Wired, RuleGuard)>,
+    pub hot_masks: Vec<(u64, u64)>,
+    pub has_experiments: bool,
+}
+
 // ---- engine.rs -------------------------------------------------------------
 
-/// The condition under which `fold_from` completes a rule's action
-/// (engine.rs:150-152).
-fn completes(total: bool, truth: Truth, after: bool, kind: ActionKind, filled: Filled) -> bool {
-    truth.resolves_true() && (total || (!after && kind.kept_by(filled).is_none()))
+pub struct Folded {
+    pub decision: Decision,
+    pub terminal: Option<Verdict>,
+}
+
+/// REWRITE: `#[derive(Default)]` for `Folded`, expanded by hand: Aeneas has no model of
+/// `Option::default`.
+impl Default for Folded {
+    fn default() -> Self {
+        Folded {
+            decision: Decision::default(),
+            terminal: None,
+        }
+    }
 }
 
 /// `experiment.is_some_and(|experiment| !context.experiments().applies(experiment))`
-/// (engine.rs:158-159).
+/// (engine.rs:215-216).
 fn skipped(experiment: Option<Experiment>, experiments: &Experiments) -> bool {
     match experiment {
         Some(experiment) => !experiments.applies(experiment),
@@ -412,10 +385,10 @@ fn skipped(experiment: Option<Experiment>, experiments: &Experiments) -> bool {
     }
 }
 
-/// `discarded.as_mut().unwrap_or(&mut decision).step(..)` where `discarded` is
-/// `skipped.then(|| decision.clone())` (engine.rs:160-163): step a throwaway
-/// copy when the rule's experiment does not apply. Aeneas cannot extract
-/// `as_mut().unwrap_or(&mut ..)`, so it is written as a branch.
+/// `discarded.as_mut().unwrap_or(&mut self.decision).step(..)` where `discarded`
+/// is `skipped.then(|| self.decision.clone())` (engine.rs:217-224): step a
+/// throwaway copy when the rule's experiment does not apply. Aeneas cannot
+/// extract `as_mut().unwrap_or(&mut ..)`, so it is written as a branch.
 fn step_on(
     decision: &mut Decision,
     skipped: bool,
@@ -424,7 +397,7 @@ fn step_on(
     kind: ActionKind,
     truth: Truth,
     contribution: Option<Contribution>,
-) -> (Option<Verdict>, Effect, Hydrators) {
+) -> StepOutcome {
     if skipped {
         let mut discarded = decision.clone();
         discarded.step(id, by, kind, truth, contribution)
@@ -433,9 +406,50 @@ fn step_on(
     }
 }
 
-/// `cond.then(|| action.complete(context))`, with the completion precomputed.
-fn completed_if(cond: bool, complete: Option<Contribution>) -> Option<Option<Contribution>> {
-    cond.then(|| complete)
+/// `if let Some(experiment) = experiment && outcome.changed { .. expose(experiment) }`
+/// (engine.rs:225-229).
+fn expose_if(experiments: &mut Experiments, experiment: Option<Experiment>, changed: bool) {
+    match experiment {
+        Some(experiment) => {
+            if changed {
+                experiments.expose(experiment);
+            }
+        }
+        None => {}
+    }
+}
+
+/// `if !skipped && let Some(verdict) = outcome.terminal { self.terminal = Some(verdict); }`
+/// (engine.rs:230-232), returning the new `terminal`.
+fn settle(skipped: bool, selected: Option<Verdict>, terminal: Option<Verdict>) -> Option<Verdict> {
+    if skipped {
+        return terminal;
+    }
+    match selected {
+        Some(verdict) => Some(verdict),
+        None => terminal,
+    }
+}
+
+/// `Folded::step_gated` (engine.rs:206-232). REWRITE: `context.experiments()`
+/// is the `experiments` argument, and `self` is passed by value and returned.
+fn step_gated(
+    Folded {
+        mut decision,
+        terminal,
+    }: Folded,
+    experiments: &mut Experiments,
+    wired: Wired,
+    kind: ActionKind,
+    truth: Truth,
+    contribution: Option<Contribution>,
+) -> Folded {
+    let (by, rule, experiment) = wired;
+    let skipped = skipped(experiment, experiments);
+    let outcome = step_on(&mut decision, skipped, rule.id, by, kind, truth, contribution);
+    expose_if(experiments, experiment, outcome.changed);
+    let terminal = settle(skipped, outcome.terminal, terminal);
+    Folded { decision, terminal }
 }
 
 fn is_false(truth: Truth) -> bool {
@@ -443,6 +457,183 @@ fn is_false(truth: Truth) -> bool {
         Truth::False => true,
         Truth::True | Truth::Unknown { .. } => false,
     }
+}
+
+/// `((facts ^ expected) & mask) != 0`: the request's facts contradict the
+/// guard's (engine.rs:247, 260).
+fn mismatched(facts: u64, mask: u64, expected: u64) -> bool {
+    ((facts ^ expected) & mask) != 0
+}
+
+/// The two `continue` conditions after the rule is fetched (engine.rs:254-264).
+fn skips(no_failures: bool, inputs_ok: bool, facts: u64, mask: u64, expected: u64,
+         guard: RuleGuard, filled: Filled) -> bool {
+    if no_failures {
+        guard.kind.suppressed_by(filled) || guard.rejects_labels()
+    } else {
+        inputs_ok && (mismatched(facts, mask, expected) || guard.rejects_labels())
+    }
+}
+
+/// `if guard.exact && inputs_ok { Truth::True } else { observed::evaluate_rule(rule, context) }`
+/// (engine.rs:265-269).
+fn rule_truth(exact: bool, inputs_ok: bool, rule: Rule) -> Truth {
+    if exact && inputs_ok { Truth::True } else { rule.truth }
+}
+
+/// `cond.then(|| rule.action.complete(context)).flatten()` (engine.rs:273-276),
+/// with the completion precomputed.
+fn completed_if(cond: bool, complete: Option<Contribution>) -> Option<Contribution> {
+    if cond { complete } else { None }
+}
+
+/// The last statement of the loop body (engine.rs:277-287).
+fn step_rule(
+    no_experiments: bool,
+    folded: Folded,
+    experiments: &mut Experiments,
+    wired: Wired,
+    kind: ActionKind,
+    truth: Truth,
+    contribution: Option<Contribution>,
+) -> Folded {
+    if no_experiments {
+        let Folded {
+            mut decision,
+            terminal,
+        } = folded;
+        let (by, rule, _) = wired;
+        let outcome = decision.step(rule.id, by, kind, truth, contribution);
+        let terminal = settle(false, outcome.terminal, terminal);
+        Folded { decision, terminal }
+    } else {
+        step_gated(folded, experiments, wired, kind, truth, contribution)
+    }
+}
+
+/// `fold_from` (engine.rs:236-290). REWRITE: the context is replaced by what
+/// the fold reads from it: `failed`, `experiments`, and each rule's
+/// precomputed truth, completion and label check. The loop iterates by index
+/// instead of over `hot_masks.iter().enumerate()`, and `policy.rules.get(index)`
+/// is a bounds check and an index. Value-producing branches of the body are
+/// moved into helpers (`skips`, `rule_truth`, `step_rule`, ...), each a
+/// verbatim piece of the original, because Aeneas cannot merge them while
+/// `experiments` is mutably borrowed.
+pub fn fold_from(
+    policy: &Policy,
+    failed: Hydrators,
+    experiments: &mut Experiments,
+    facts: u64,
+    mut folded: Folded,
+) -> Folded {
+    let no_failures = failed.is_empty();
+    let no_experiments = !policy.has_experiments;
+    let mut index = 0;
+    while index < policy.hot_masks.len() {
+        let (mask, expected) = policy.hot_masks[index];
+        let i = index;
+        index += 1;
+        if folded.terminal.is_some() {
+            break;
+        }
+        if no_failures && mismatched(facts, mask, expected) {
+            continue;
+        }
+        if i >= policy.rules.len() {
+            break;
+        }
+        let (wired, guard) = policy.rules[i];
+        let inputs_ok = no_failures || failed.intersection(guard.requirements).is_empty();
+        if skips(no_failures, inputs_ok, facts, mask, expected, guard, folded.decision.filled()) {
+            continue;
+        }
+        let truth = rule_truth(guard.exact, inputs_ok, wired.1);
+        if is_false(truth) {
+            continue;
+        }
+        let contribution = completed_if(
+            truth.resolves_true() && !guard.kind.suppressed_by(folded.decision.filled()),
+            wired.1.complete,
+        );
+        folded = step_rule(no_experiments, folded, experiments, wired, guard.kind, truth, contribution);
+    }
+    folded
+}
+
+pub enum Evaluation {
+    Complete {
+        verdict: Verdict,
+        fail_open_defaults: Hydrators,
+    },
+    Partial {
+        verdict: Verdict,
+        fail_open_defaults: Hydrators,
+    },
+}
+
+/// `finish` (engine.rs:310-336). REWRITE: the two `debug_assert!`s are dropped.
+pub fn finish(Folded { decision, terminal }: Folded, failed: Hydrators) -> Evaluation {
+    let admitted = decision.defaults;
+    let verdict = match terminal {
+        Some(verdict) => verdict,
+        None => decision.finish(),
+    };
+    let fail_open_defaults = admitted.relied_on_by(&verdict);
+    if failed.has_must_have() {
+        Evaluation::Partial {
+            verdict,
+            fail_open_defaults,
+        }
+    } else {
+        Evaluation::Complete {
+            verdict,
+            fail_open_defaults,
+        }
+    }
+}
+
+/// `PostPolicy::fold_post` (engine.rs:501-550). REWRITE: the two contexts are
+/// replaced by what the folds read from them (`user_failed`, `post_failed`,
+/// `experiments`), and the facts by `user_facts` and `post_facts`, which
+/// upstream computes from the request.
+pub fn fold_post(
+    user: &Policy,
+    post: &Policy,
+    experiments: &mut Experiments,
+    user_failed: Hydrators,
+    post_failed: Hydrators,
+    user_facts: u64,
+    post_facts: u64,
+) -> Evaluation {
+    let user = fold_user(user, experiments, user_failed, user_facts);
+    let folded = if user.terminal.is_some() {
+        user
+    } else {
+        fold_from(post, post_failed, experiments, post_facts, user)
+    };
+    finish(folded, post_failed)
+}
+
+/// `let user = if self.user.rules.is_empty() { Folded::default() } else { .. }`
+/// (engine.rs:509-528).
+fn fold_user(user: &Policy, experiments: &mut Experiments, failed: Hydrators, facts: u64) -> Folded {
+    if user.rules.is_empty() {
+        Folded::default()
+    } else {
+        fold_from(user, failed, experiments, facts, Folded::default())
+    }
+}
+
+struct StepOutcome {
+    terminal: Option<Verdict>,
+    changed: bool,
+}
+
+pub struct Decision {
+    label_interstitial: Option<Decided<LabelInterstitial>>,
+    media: Option<Decided<MediaRestriction>>,
+    engagement: Option<Decided<LimitedEngagement>>,
+    defaults: Defaults,
 }
 
 /// REWRITE: `#[derive(Clone)]` for `Decision`, expanded by hand: Aeneas has no model of
@@ -465,239 +656,6 @@ impl Decision {
     }
 }
 
-pub struct Folded {
-    pub decision: Decision,
-    pub terminal: Option<Verdict>,
-}
-
-/// REWRITE: `#[derive(Default)]` for `Folded`, expanded by hand: Aeneas has no model of
-/// `Option::default`.
-impl Default for Folded {
-    fn default() -> Self {
-        Folded {
-            decision: Decision::default(),
-            terminal: None,
-        }
-    }
-}
-
-/// `fold_from` (engine.rs:126-198). REWRITE: Aeneas cannot merge branches
-/// inside this loop while `experiments` and `observer` are mutably borrowed, so
-/// every value-producing branch of the loop body is moved into a helper
-/// (`advance`, `settle`, ...), each a verbatim piece of the original body.
-pub fn fold_from<O: Observer>(
-    rules: &[(Name, Rule, Option<Experiment>)],
-    experiments: &mut Experiments,
-    observer: &mut O,
-    Folded {
-        mut decision,
-        mut terminal,
-    }: Folded,
-) -> Folded {
-    // REWRITE: `for (by, rule, experiment) in rules`, iterated by index.
-    let mut i = 0;
-    while i < rules.len() {
-        let (by, rule, experiment) = rules[i];
-        i += 1;
-        let after = terminal.is_some();
-        if after && !O::TOTAL {
-            break;
-        }
-        // REWRITE: `let (truth, root) = observed::evaluate_rule(rule, context, observer, after);`
-        let truth = rule.truth;
-        // REWRITE: `truth == Truth::False`, matched in a helper.
-        if !O::TOTAL && is_false(truth) {
-            continue;
-        }
-        // `.then(|| action.complete(context))` is `completed_if`; the pure
-        // `decision.filled()` is evaluated eagerly.
-        let completed =
-            completed_if(completes(O::TOTAL, truth, after, rule.kind, decision.filled()), rule.complete);
-        let diagnostic = diagnostic_of(O::TOTAL, completed);
-        let (effect, defaults_admitted) = advance(
-            after, completed, by, rule, experiment, experiments, &mut decision, &mut terminal,
-        );
-        // REWRITE: the trace `root` argument is dropped.
-        observer.row(by, truth, effect, rule.kind, defaults_admitted, diagnostic);
-    }
-    Folded { decision, terminal }
-}
-
-/// `let diagnostic = if O::TOTAL { completed.clone() } else { None };` (engine.rs:153).
-fn diagnostic_of(total: bool, completed: Option<Option<Contribution>>) -> Option<Option<Contribution>> {
-    if total { completed } else { None }
-}
-
-/// `completed.and_then(|(contribution, _)| contribution)` (engine.rs:158).
-fn flatten(completed: Option<Option<Contribution>>) -> Option<Contribution> {
-    match completed {
-        Some(contribution) => contribution,
-        None => None,
-    }
-}
-
-/// `effect.changes_verdict() || !admitted.is_empty()` (engine.rs:166).
-fn exposes(effect: Effect, admitted: Hydrators) -> bool {
-    effect.changes_verdict() || !admitted.is_empty()
-}
-
-/// `if let Some(experiment) = *experiment && exposes { .. expose(experiment) }`
-/// (engine.rs:167-172).
-fn expose_if(experiments: &mut Experiments, experiment: Option<Experiment>, exposes: bool) {
-    match experiment {
-        Some(experiment) => {
-            if exposes {
-                experiments.expose(experiment);
-            }
-        }
-        None => {}
-    }
-}
-
-/// `if exposes { Effect::SkippedByExperiment } else { effect }` (engine.rs:174-178).
-fn skipped_effect(exposes: bool, effect: Effect) -> Effect {
-    if exposes { Effect::SkippedByExperiment } else { effect }
-}
-
-/// The tail of the `else` branch (engine.rs:173-185).
-fn settle(
-    skipped: bool,
-    exposes: bool,
-    effect: Effect,
-    admitted: Hydrators,
-    selected: Option<Verdict>,
-    terminal: &mut Option<Verdict>,
-) -> (Effect, Hydrators) {
-    if skipped {
-        return (skipped_effect(exposes, effect), Hydrators::empty());
-    }
-    match selected {
-        Some(verdict) => {
-            *terminal = Some(verdict);
-            (effect, admitted)
-        }
-        None => (effect, admitted),
-    }
-}
-
-/// `let (effect, defaults_admitted) = if after { .. } else { .. };`
-/// (engine.rs:154-186).
-fn advance(
-    after: bool,
-    completed: Option<Option<Contribution>>,
-    by: Name,
-    rule: Rule,
-    experiment: Option<Experiment>,
-    experiments: &mut Experiments,
-    decision: &mut Decision,
-    terminal: &mut Option<Verdict>,
-) -> (Effect, Hydrators) {
-    if after {
-        return (Effect::AfterTerminal, Hydrators::empty());
-    }
-    let contribution = flatten(completed);
-    // REWRITE: `experiment.is_some_and(|experiment| !context.experiments().applies(experiment))`
-    let skipped = skipped(experiment, experiments);
-    // REWRITE: `discarded.as_mut().unwrap_or(&mut decision).step(..)`; see `step_on`.
-    let (selected, effect, admitted) =
-        step_on(decision, skipped, rule.id, by, rule.kind, rule.truth, contribution);
-    let exposes = exposes(effect, admitted);
-    expose_if(experiments, experiment, exposes);
-    settle(skipped, exposes, effect, admitted, selected, terminal)
-}
-
-/// `fold_from` as serving runs it (`Policy::evaluate`, engine.rs:113-115).
-pub fn fold_fast(
-    rules: &[(Name, Rule, Option<Experiment>)],
-    experiments: &mut Experiments,
-    start: Folded,
-) -> Folded {
-    fold_from(rules, experiments, &mut NoTrace, start)
-}
-
-pub enum Evaluation {
-    Complete {
-        verdict: Verdict,
-        fail_open_defaults: Hydrators,
-    },
-    Partial {
-        verdict: Verdict,
-        fail_open_defaults: Hydrators,
-    },
-}
-
-/// `finish` (engine.rs:200-232). REWRITE: the two `debug_assert!`s are dropped.
-pub fn finish<O: Observer>(
-    Folded { decision, terminal }: Folded,
-    failed: Hydrators,
-    observer: &mut O,
-) -> Evaluation {
-    let admitted = decision.defaults;
-    let verdict = match terminal {
-        Some(verdict) => verdict,
-        None => decision.finish(),
-    };
-    let defaults = admitted.relied_on_by(&verdict);
-    observer.retained(defaults);
-    let fail_open_defaults = defaults.all();
-    if failed.has_must_have() {
-        Evaluation::Partial {
-            verdict,
-            fail_open_defaults,
-        }
-    } else {
-        Evaluation::Complete {
-            verdict,
-            fail_open_defaults,
-        }
-    }
-}
-
-/// `PostPolicy::fold_post` (engine.rs:371-399). The rule lists are the user
-/// and post policies' `rules`, already in `gated` order; `failed` is
-/// `post_ctx.failed()`. REWRITE: the contexts are dropped, since each rule's
-/// truth is precomputed.
-pub fn fold_post<O: Observer>(
-    user: &[(Name, Rule, Option<Experiment>)],
-    post: &[(Name, Rule, Option<Experiment>)],
-    experiments: &mut Experiments,
-    failed: Hydrators,
-    observer: &mut O,
-) -> Evaluation {
-    let user = fold_from(user, experiments, observer, Folded::default());
-    let folded = if user.terminal.is_some() && !O::TOTAL {
-        user
-    } else {
-        fold_from(post, experiments, observer, user)
-    };
-    finish(folded, failed, observer)
-}
-
-/// `fold_post` as serving runs it.
-pub fn fold_post_fast(
-    user: &[(Name, Rule, Option<Experiment>)],
-    post: &[(Name, Rule, Option<Experiment>)],
-    experiments: &mut Experiments,
-    failed: Hydrators,
-) -> Evaluation {
-    fold_post(user, post, experiments, failed, &mut NoTrace)
-}
-
-/// The first statement of `Decision::step` after `filled` (engine.rs:261-264).
-fn reads(truth: Truth, kind: ActionKind, filled: Filled) -> Hydrators {
-    match truth {
-        Truth::Unknown { failed, .. } if kind.admits_defaults(filled) => failed,
-        Truth::Unknown { .. } | Truth::True | Truth::False => Hydrators::empty(),
-    }
-}
-
-pub struct Decision {
-    label_interstitial: Option<Decided<LabelInterstitial>>,
-    media: Option<Decided<MediaRestriction>>,
-    engagement: Option<Decided<LimitedEngagement>>,
-    defaults: Defaults,
-}
-
 /// REWRITE: `#[derive(Default)]` for `Decision`, expanded by hand (see `Folded`).
 impl Default for Decision {
     fn default() -> Self {
@@ -710,6 +668,20 @@ impl Default for Decision {
     }
 }
 
+/// The admission at the top of `Decision::step` (engine.rs:371-376), returning
+/// the new `changed`. REWRITE: moved into a function because Aeneas cannot
+/// join its branches while `self` is mutably borrowed.
+fn admit_unknown(defaults: &mut Defaults, truth: Truth, kind: ActionKind, filled: Filled) -> bool {
+    let mut changed = false;
+    if let Truth::Unknown { failed, .. } = truth
+        && kind.admits_defaults(filled)
+    {
+        defaults.admit(kind.bucket(), failed);
+        changed = !failed.is_empty();
+    }
+    changed
+}
+
 impl Decision {
     pub fn filled(&self) -> Filled {
         Filled {
@@ -719,66 +691,61 @@ impl Decision {
         }
     }
 
-    pub fn step(
+    fn step(
         &mut self,
         id: RuleId,
         by: Name,
         kind: ActionKind,
         truth: Truth,
         contribution: Option<Contribution>,
-    ) -> (Option<Verdict>, Effect, Hydrators) {
+    ) -> StepOutcome {
         let filled = self.filled();
-        // REWRITE: the `let reads = match truth { .. }` is moved into `reads`,
-        // unchanged, because Aeneas cannot join its branches while `self` is
-        // mutably borrowed.
-        let reads = reads(truth, kind, filled);
-        self.defaults.admit(kind.bucket(), reads);
-        if !truth.resolves_true() {
-            return (None, Effect::DidNotApply, reads);
+        // REWRITE: the admission is `admit_unknown`, unchanged.
+        let mut changed = admit_unknown(&mut self.defaults, truth, kind, filled);
+        if !truth.resolves_true() || kind.suppressed_by(filled) {
+            return StepOutcome {
+                terminal: None,
+                changed,
+            };
         }
-        if let Some(effect) = kind.kept_by(filled) {
-            return (None, effect, reads);
-        }
-        let (terminal, effect) = match contribution {
-            None => (None, Effect::DidNotApply),
-            Some(Contribution::Withholding(value)) => (
-                Some(Verdict::Withheld(Decided { value, id, by })),
-                Effect::Decided,
-            ),
-            Some(Contribution::Notice(value)) => (
-                Some(Verdict::Fosnr(Decided { value, id, by })),
-                Effect::Decided,
-            ),
+        let terminal = match contribution {
+            None => None,
+            Some(Contribution::Withholding(value)) => {
+                changed = true;
+                Some(Verdict::Withheld(Decided { value, id, by }))
+            }
+            Some(Contribution::Notice(value)) => {
+                changed = true;
+                Some(Verdict::Fosnr(Decided { value, id, by }))
+            }
             Some(Contribution::LabelInterstitial(value)) => {
                 self.label_interstitial = Some(Decided { value, id, by });
-                (None, Effect::FilledLabelInterstitial)
+                changed = true;
+                None
             }
             Some(Contribution::Media(value)) => {
                 self.media = Some(Decided { value, id, by });
-                (None, Effect::FilledMedia)
+                changed = true;
+                None
             }
             Some(Contribution::Engagement(reason)) => {
-                let effect = match &mut self.engagement {
+                match &mut self.engagement {
                     None => {
                         self.engagement = Some(Decided {
                             value: LimitedEngagement::new(reason),
                             id,
                             by,
                         });
-                        Effect::FilledEngagement
+                        changed = true;
                     }
                     Some(limit) => {
-                        if limit.value.add(reason) {
-                            Effect::AddedEngagementReason
-                        } else {
-                            Effect::DuplicateEngagementReason
-                        }
+                        changed |= limit.value.add(reason);
                     }
-                };
-                (None, effect)
+                }
+                None
             }
         };
-        (terminal, effect, reads)
+        StepOutcome { terminal, changed }
     }
 
     pub fn finish(self) -> Verdict {

@@ -2,7 +2,7 @@
 
 Machine-checked proofs, in Lean 4, about the code X published for its For You feed
 ([xai-org/x-algorithm](https://github.com/xai-org/x-algorithm), pinned at
-[`c0101e4`](UPSTREAM.md)).
+[`0045f53`](UPSTREAM.md)).
 
 X's README makes specific promises about how posts are filtered. This repository
 turns those promises into theorems about the published code and proves them.
@@ -15,21 +15,20 @@ in production.
 |---|---|---|
 | Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, and given the same request data, the rule engine's verdict for a recommended post is exactly its `TIMELINE_HOME` verdict (the level For You uses for posts from accounts you follow), or the post is withheld by one of the 25 drop rules that `TIMELINE_HOME_RECOMMENDATIONS` adds and `TIMELINE_HOME` does not have (NSFW, spam, impersonation, DMCA, …). `extracted_stricter` states the same about the Aeneas extraction of the Rust engine. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean), extracted in [`Claim.lean`](aeneas/lean/VfEngine/Claim.lean) |
 | "Whether a post can be shown at all is decided separately, by visibility-filtering." | **Not when the check itself fails.** `failed_lookup_survives`: a post whose visibility lookup returned an error is never removed by the feed's two visibility filters (`VFFilter`, `AncillaryVFFilter`). `outage_keeps_everything`: if every call to visibility-filtering fails (service down, deadline passed), those filters remove nothing. By contrast, `unanswered_post_removed`: a post the service *answers around* is marked `NotEvaluated` and dropped. | [`HomeMixer/VfStage.lean`](XFormalize/HomeMixer/VfStage.lean) |
-| (Not stated in X's README.) The "why was this hidden" explanation reflects the real decision. X tests the whole explanation path with randomized tests (`proptest/why_differential.rs`). | `why_agrees`: for the rule engine itself (`fold_post`), the tracing evaluation behind the explanation returns exactly the evaluation serving uses, for every rule list, context and experiment assignment: the same verdict, fail-open report and completeness. Data loading, quoted posts and the RPC layer are not covered. | [`Visibility/Why.lean`](XFormalize/Visibility/Why.lean) |
-| (Not stated by X.) | `failOpenReported`: when a post is shown, the reported fail-open defaults are exactly the data sources whose failure some rule fell back on. An internal-consistency guarantee: nothing the engine falls back on goes unreported. | [`Visibility/FailOpen.lean`](XFormalize/Visibility/FailOpen.lean) |
 | "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | `candidate_isolation`: any stack of layers whose masks allow at most "history, plus yourself" isolates each candidate. This is a general lemma: X's mask builder (`make_attention_mask`) is not yet transcribed. `candidateSet_breaks_isolation`: the transcribed mask of the `candidate_set_attention` option (off by default) lets one candidate's score depend on another's. | [`Isolation/`](XFormalize/Isolation/) |
 
 **The "only drops" theorem holds of the Rust engine, not just a model of it.**
-A hand-reduced copy of the engine's core (`PostPolicy::fold_post` with the rule
-fold, `Decision::step`, `finish` and `relied_on_by` under it; every change from
-upstream marked `REWRITE`) is extracted to Lean by
+A hand-reduced copy of the engine's core (`PostPolicy::fold_post` with the
+compiled rule fold, `Decision::step`, `finish` and `relied_on_by` under it;
+every change from upstream marked `REWRITE`) is extracted to Lean by
 [Aeneas](https://github.com/AeneasVerif/aeneas).
-`fold_post_fast_evaluates` ([`Post.lean`](aeneas/lean/VfEngine/Post.lean))
+`fold_post_evaluates` ([`Post.lean`](aeneas/lean/VfEngine/Post.lean))
 proves the extracted code never fails, given fewer than `usize::MAX` rules, and
-computes exactly the model's `evaluateFast`. `extracted_stricter`
+computes exactly the model's `evaluateFast`, provided each rule's compiled
+guard is sound (see "What is assumed"). `extracted_stricter`
 ([`Claim.lean`](aeneas/lean/VfEngine/Claim.lean)) composes the two. The
-severity sort and condition evaluation are not extracted. See "The Aeneas
-check" below.
+severity sort, the guard compiler and condition evaluation are not extracted.
+See "The Aeneas check" below.
 
 ## Things the proofs surfaced
 
@@ -45,20 +44,20 @@ check" below.
 
   What still applies: blocks, mutes and the home-mixer filters that don't
   depend on visibility-filtering, including the soft-NSFW and out-of-network
-  filters (`phoenix_candidate_pipeline.rs:475-480`). What is skipped:
+  filters (`phoenix_candidate_pipeline.rs:479-484`). What is skipped:
   visibility-filtering's `TIMELINE_HOME` / `TIMELINE_HOME_RECOMMENDATIONS`
   verdict, with its spam, NSFW, legal-takedown and out-of-network drop rules.
 
   The fail-closed path exists, used only for partial answers (`chunk_results`,
   whose tests are named `…_fails_closed`), and the server itself turns its own
-  failed lookups into drops (`Verdict::lookup_failed`, `models/verdict.rs:351`).
+  failed lookups into drops (`Verdict::lookup_failed`, `models/verdict.rs:354`).
   Only the client's handling of a failed call fails open. The pattern is the
   pipeline framework's: query and candidate hydrators that fail are logged and
   skipped (`candidate-pipeline/candidate_pipeline.rs:265-268`, `hydrator.rs:61-65`),
   so any filter that removes posts only on positive evidence keeps them.
 
   Caveats. Retries live in the unpublished `xai_x_rpc` library. The service
-  also defines a `TIMELINE_HOME_HYDRATION` level (`rules/levels.rs:387`),
+  also defines a `TIMELINE_HOME_HYDRATION` level (`rules/levels.rs:383`),
   reachable only over the thrift `evaluate_tweets` RPC, which the client
   supports but home-mixer never calls. It carries takedown and author-state drops and may be a later
   check outside this repository. The claim is about the published code.
@@ -67,14 +66,14 @@ check" below.
   candidate when its quoted, retweeted or ancestor post must be dropped, but
   skips a related post whose lookup failed (`vf_candidate_hydrator.rs:148,
   156, 162-164`).
-- **The engine's own fail-open is reported.** Over `filter_tweets`, the RPC
-  home-mixer uses, a partial evaluation (a must-have data source failed) yields
-  its verdict exactly as a complete one does (`Evaluation::verdict`,
-  `models/verdict.rs:385-398`; `treatment/rpc.rs:84-85`). The thrift
-  `evaluate_tweets` path returns no result for it instead (`rpc.rs:128`).
-  `failOpenReported` proves the fallbacks are reported.
+- **Partial evaluations are served like complete ones** (read from the code).
+  Over `filter_tweets`, the RPC home-mixer uses, a partial evaluation (a
+  must-have data source failed) yields its verdict exactly as a complete one
+  does (`Evaluation::verdict`, `models/verdict.rs:388-394`;
+  `treatment/rpc.rs:91`). The thrift `evaluate_tweets` path reports it as
+  failed instead (`treatment/rpc.rs:257-259`).
 - **Rules don't run in the order `levels.rs` lists them.** `Policy::gated`
-  stably re-sorts every rule list by severity (`rules/engine.rs:64`). The
+  stably re-sorts every rule list by severity (`rules/engine.rs:66-70`). The
   model includes the sort, and the recommendations theorem is proved through
   it. In the timeline levels it only moves the blur rules after the drops.
 - **The isolation guarantee is no longer unconditional in the code.** The
@@ -98,20 +97,24 @@ commit. Two kinds of code are not transcribed:
   must-have are all universally quantified. The theorems hold whatever they
   are.
 
-Both evaluation modes of the rule engine, serving (`NoTrace`) and tracing (the
-"why" tool), are transcribed separately, so `why_agrees` compares two
-transcriptions rather than one definition with itself.
-
 ## What is assumed
 
 - **Transcription fidelity.** The Lean definitions are hand transcriptions,
-  each citing its source. `fold_post` under `NoTrace` and everything it calls
-  (`fold_from`, `Decision::step`, `finish`, `relied_on_by`, `action_kind.rs`,
+  each citing its source. `fold_post` and everything it calls (`fold_from`,
+  `Decision::step`, `finish`, `relied_on_by`, `action_kind.rs`,
   `LimitedEngagement::add`) are additionally checked against an Aeneas
-  extraction. Not checked: condition evaluation, the tracing fold behind the
-  "why" tool, and the severity sort in `Policy::gated` (Aeneas has no model of
-  `sort_by_key`; the model uses a stable merge sort, as `sort_by_key` is
-  stable).
+  extraction. Not checked: condition evaluation, and the severity sort in
+  `Policy::gated` (Aeneas has no model of `sort_by_key`; the model uses a
+  stable merge sort, as `sort_by_key` is stable).
+- **Sound guards** (Aeneas check only). `fold_from` skips rules using guards
+  compiled from their conditions (`rules/rule_spec/compiled.rs`): a mask of
+  request facts, required labels, and an `exact` flag that answers `True`
+  without evaluating. The model evaluates every rule, as `fold_uncompiled`
+  does. `GuardSound` ([`Fold.lean`](aeneas/lean/VfEngine/Fold.lean)) states
+  what the guards must satisfy: when a rule's inputs loaded, a guard that skips
+  it only skips a rule that is `False`, and an exact guard only answers for a
+  rule that is `True`. The guard compiler is not proved; X tests this
+  agreement with randomized tests (`proptest/policy_fold.rs`).
 - **Pure context.** Leaf predicates and `action.complete` are functions of the
   request context. A rule shared by two levels sees the same data in both.
 - **Scope of the "only drops" theorem.** It compares the two levels' rule
@@ -121,7 +124,7 @@ transcriptions rather than one definition with itself.
   verdict, not retweet merging, not-found or failed lookups, or the conversion
   of the verdict into the client's `Action`.
 - **Drops complete to withholdings.** `RespectsKinds`: a drop rule always
-  yields a withholding, as `ActionSpec::complete` does (`rule_spec.rs:463`).
+  yields a withholding, as `ActionSpec::complete` does (`rule_spec.rs:467-469`).
 - **Attention masks are exact** (isolation only). A masked key contributes
   nothing. In floating point, masked logits (`-1e30` or `-inf`) underflow to
   weight exactly 0. Over the reals the weight would only be tiny.
@@ -138,37 +141,41 @@ transcriptions rather than one definition with itself.
 ## The Aeneas check
 
 [`aeneas/engine/src/lib.rs`](aeneas/engine/src/lib.rs) is a copy of the
-engine's core: `fold_post`, `fold_from`, `finish`, `Decision`, `step`,
-`relied_on_by`, and all of `action_kind.rs`. Function bodies are copied
-verbatim except where marked `REWRITE` in the file. The rewrites are
-Rust-to-Rust, so they can be checked against upstream by eye:
+engine's core: `fold_post`, `fold_from` with its compiled guards, `finish`,
+`Decision`, `step`, `relied_on_by`, and all of `action_kind.rs`. Function
+bodies are copied verbatim except where marked `REWRITE` in the file. The
+rewrites are Rust-to-Rust, so they can be checked against upstream by eye:
 
 - `Truth::resolves_true`: a `matches!` written as a `match`.
 - `LimitedEngagement::add`: `once(first).chain(rest).any(..)` written as a
   loop. Aeneas has no model of that iterator chain.
-- `step`'s first `match` moved into a helper function, unchanged. Aeneas can't
-  merge its branches while `self` is mutably borrowed.
-- `fold_from`'s loop body split into helpers (`advance`, `settle`, …), each a
-  verbatim piece of the original, for the same reason. The loop iterates by
-  index instead of with `for`.
-- `discarded.as_mut().unwrap_or(&mut decision)` written as a branch that steps
-  a clone or the original.
-- `relied_on_by`'s `for bucket in [..]` iterated by index, comparing
-  discriminants as the derived `PartialOrd` does.
-- `#[derive(Default)]` on `Decision` and `Folded` expanded by hand, and
+- `Defaults::admit`: a `&mut` to the bucket's slot written as an update in
+  each arm.
+- `step`'s admission of defaults moved into a helper function, unchanged.
+  Aeneas can't merge its branches while `self` is mutably borrowed.
+- `fold_from`'s loop iterates by index instead of over
+  `hot_masks.iter().enumerate()`, and its value-producing branches are split
+  into helpers (`skips`, `rule_truth`, `step_rule`, …), each a verbatim piece
+  of the original, for the same reason. The guard checks (fact mask,
+  `inputs_ok`, `suppressed_by`, `rejects_labels`, `exact`) are kept as
+  upstream writes them.
+- `Folded::step_gated` takes and returns the fold by value, and
+  `discarded.as_mut().unwrap_or(&mut decision)` is written as a branch that
+  steps a clone or the original.
+- `#[derive(Default)]` and `#[derive(Clone)]` expanded by hand, and
   `finish`'s two `debug_assert!`s dropped.
-- `fold_post` takes the two rule lists and `post_ctx.failed()` instead of
-  building contexts, since each rule's truth is an input.
+- `fold_post` takes each context's failed hydrators and request facts instead
+  of building contexts, since each rule's truth is an input.
 
 Payload types (drop reasons, notices, …) become `u32` stand-ins that keep
 their variants, so `Withholding::kind` and `Notice::kind` are copied as is.
 Rule names become an opaque `Name`, and `MUST_HAVE` an arbitrary mask (the
 model leaves `has_must_have` abstract). The model treats them as abstract, and
-the engine only moves them. Each rule's truth and `action.complete(context)`
-are inputs to the fold rather than computed inside it; upstream computes them
-lazily, which gives the same result because both are pure (see "Pure context"
-above). Experiments are a list of the ones that apply plus an exposure log,
-standing in for `ExperimentSet`.
+the engine only moves them. Each rule's truth, `action.complete(context)` and
+its guard's `rejects_labels(author, post)` are inputs to the fold rather than
+computed inside it; upstream computes them lazily, which gives the same result
+because all three are pure (see "Pure context" above). Experiments are a list
+of the ones that apply plus an exposure log, standing in for `ExperimentSet`.
 
 The refinement theorems assume the engagement reasons and the exposure log stay
 shorter than `usize::MAX`, because `Vec::push` fails past that in Rust too.
@@ -189,7 +196,7 @@ Mathlib. It needs Aeneas `nightly-2026.12.08-0a8562f` and Rust
 
 [`aeneas/scoring`](aeneas/scoring/src/lib.rs) is all of
 `xai-value-model/scoring.rs` except `set_user_video_continuation`, at the
-ranking pin `0045f53`: the per-post score (`weighted_terms`, `fuse_heads`,
+pin: the per-post score (`weighted_terms`, `fuse_heads`,
 `offset_score`, class factors, exploration bonus) and the batch step that
 applies the new-author lift, author diversity and the out-of-network discount
 (`compute_value_scores`). Aeneas has no model of floating point, so `f64` is a
@@ -309,11 +316,9 @@ there is no `sorry`; `scripts/check-axioms.sh` fails otherwise.
 
 ```
 XFormalize/Visibility/
-  Truth.lean            three-valued logic, condition evaluation (both modes)
-  Engine.lean           Decision::step, both rule folds, finish, the severity sort
-  Why.lean              why_agrees
-  Claims.lean           statements of the remaining claims
-  FailOpen.lean         failOpenReported
+  Truth.lean            three-valued logic, condition evaluation
+  Engine.lean           Decision::step, the rule fold, finish, the severity sort
+  Claims.lean           evaluation accessors, the extension relation
   Recommendations.lean  recommendationsStricter (any levels related by inserted drops)
   Spec.lean             named rules, executable extension check, soundness
   Tables.lean           generated: every PostRules level in levels.rs
@@ -327,8 +332,8 @@ aeneas/engine/          Rust: the engine core, cut down for Aeneas
 aeneas/lean/VfEngine/
   VfEngine.lean         generated by Aeneas from aeneas/engine
   Refines.lean          step_refines: generated step = hand-written step
-  Fold.lean             fold_fast_refines: generated serving fold = foldFast
-  Post.lean             fold_post_fast_evaluates: generated fold_post = evaluateFast
+  Fold.lean             fold_loop_spec: generated guarded fold = foldFast, given GuardSound
+  Post.lean             fold_post_evaluates: generated fold_post = evaluateFast
   Claim.lean            extracted_stricter: the "only drops" claim, of the extraction
 scripts/                upstream fetch, table generator, extraction, axiom check,
                         rule-action lister
@@ -336,8 +341,8 @@ scripts/                upstream fetch, table generator, extraction, axiom check
 
 ## Next
 
-- Extend the Aeneas check to condition evaluation and the tracing fold, which
-  `why_agrees` rests on.
+- Prove the guard compiler (`compiled.rs`) sound, discharging `GuardSound`.
+- Extend the Aeneas check to condition evaluation.
 - Check mechanically that the bodies not marked `REWRITE` match upstream.
 - Transcribe X's attention-mask builder and the production kernels' mask
   logic, to connect the isolation lemma to X's model.

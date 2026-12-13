@@ -1,7 +1,7 @@
 /-!
 # Masked attention and candidate isolation
 
-README "Key Design Decisions" #2 (x-algorithm @ c0101e4) claims:
+README "Key Design Decisions" #2 (x-algorithm @ 0045f53) claims:
 
 > During transformer inference, candidates cannot attend to each other—only to
 > the viewer context. This ensures the score for a post doesn't depend on which
@@ -14,7 +14,7 @@ Tensors are shallowly embedded as `Fin n → α` and layers as functions on them
 The value type `α` stays abstract, so nothing here depends on real or
 floating-point arithmetic. The one modeling assumption is `RespectsMask`: a
 masked key contributes nothing to the query's output. In the code, masked
-logits are set to `-1e30` (`phoenix/xrex/models/attention.py:310`) or `-inf`
+logits are set to `-1e30` (`phoenix/xrex/models/attention.py:314`) or `-inf`
 (`phoenix/xrex/models/candidate_set_block.py:55`) before softmax. In floating
 point their weight underflows to exactly zero; over the reals it would only be
 tiny.

@@ -10,8 +10,8 @@ if [ "${1:-}" = aeneas ]; then
   dir="$root/aeneas/lean"
   imports="import VfEngine
 import ValueModel"
-  names="VfEngine.step_refines VfEngine.fold_fast_refines_fresh VfEngine.finish_refines
-    VfEngine.fold_post_fast_evaluates VfEngine.extracted_stricter
+  names="VfEngine.step_refines VfEngine.fold_loop_spec VfEngine.finish_refines
+    VfEngine.fold_post_evaluates VfEngine.extracted_stricter
     value_model.offset_score_mono value_model.compute_weighted_score_anti
     value_model.compute_value_scores_spec value_model.valueScores_getD value_model.oonFactor_eq
     value_model.keeps_floor value_model.never_passes_first value_model.cold_start_bounded
@@ -20,9 +20,8 @@ import ValueModel"
 else
   dir="$root"
   imports="import XFormalize"
-  names="XFormalize.Visibility.why_agrees XFormalize.Visibility.failOpenReported
-    XFormalize.Visibility.timelineHomeRecommendations_stricter
-    XFormalize.Visibility.recommendationsStricter XFormalize.Visibility.evalFast_eq_evalTotal
+  names="XFormalize.Visibility.timelineHomeRecommendations_stricter
+    XFormalize.Visibility.recommendationsStricter
     XFormalize.HomeMixer.failed_lookup_survives XFormalize.HomeMixer.outage_keeps_everything
     XFormalize.HomeMixer.unanswered_post_removed XFormalize.Isolation.candidate_isolation
     XFormalize.Isolation.candidateSet_breaks_isolation"

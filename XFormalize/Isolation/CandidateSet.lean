@@ -6,8 +6,8 @@ import XFormalize.Isolation.Attention
 The Dec 3, 2026 snapshot (`f8902ae`) first published `CandidateSetBlock`
 (`phoenix/xrex/models/candidate_set_block.py`). When the model config sets
 `candidate_set_attention` (default `False`,
-`phoenix/xrex/models/recsys_model.py:1746`), the block runs on the candidate
-embeddings after the main transformer (`recsys_model.py:5383-5389`). Each
+`phoenix/xrex/models/recsys_model.py:1819`), the block runs on the candidate
+embeddings after the main transformer (`recsys_model.py:5490-5496`). Each
 candidate attends to every valid candidate in its set.
 
 Here we transcribe its mask and show that a layer respecting that mask can

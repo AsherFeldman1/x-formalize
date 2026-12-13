@@ -3,14 +3,14 @@
 //! bit, on random inputs. Run `scripts/fetch-upstream.sh` first.
 #![allow(dead_code, clippy::all)]
 
-#[path = "../../../vendor/x-algorithm-ranking/xai-value-model/inputs.rs"]
+#[path = "../../../vendor/x-algorithm/xai-value-model/inputs.rs"]
 mod inputs;
-#[path = "../../../vendor/x-algorithm-ranking/xai-value-model/phoenix_scores.rs"]
+#[path = "../../../vendor/x-algorithm/xai-value-model/phoenix_scores.rs"]
 mod phoenix_scores;
-#[path = "../../../vendor/x-algorithm-ranking/xai-value-model/weights.rs"]
+#[path = "../../../vendor/x-algorithm/xai-value-model/weights.rs"]
 mod weights;
 mod scoring {
-    include!("../../../vendor/x-algorithm-ranking/xai-value-model/scoring.rs");
+    include!("../../../vendor/x-algorithm/xai-value-model/scoring.rs");
 
     // The upstream functions the generic copy has but upstream keeps private.
     pub fn x_class_factor_score(

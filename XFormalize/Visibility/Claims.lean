@@ -8,9 +8,6 @@ be read on their own.
 
 * `RecommendationsStricter`: proved as `recommendationsStricter`
   (`Recommendations.lean`).
-* `FailOpenReported`: proved as `failOpenReported` (`FailOpen.lean`).
-
-`why_agrees` (`Why.lean`) is stated and proved in one place.
 -/
 
 namespace XFormalize.Visibility
@@ -24,7 +21,7 @@ def Evaluation.failOpenDefaults : Evaluation P → Hydrators
   | .complete _ f | .incomplete _ f => f
 
 /-- `rec` is `home` with extra rules inserted anywhere, each a drop satisfying
-`E`. Drops always complete to a withholding (`rule_spec.rs:463`). Shared rows
+`E`. Drops always complete to a withholding (`rule_spec.rs:467-469`). Shared rows
 are the same `Row` values, so a home rule sees the same data in both levels.
 `E` records what is known about the inserted rules, such as that the home
 level has no such rule. -/
@@ -55,24 +52,5 @@ def RecommendationsStricter : Prop :=
     let vr := (evaluateFast applies hasMustHave failedR userR postR).verdict
     vr = vh ∨
       ∃ r ∈ userR ++ postR, E r ∧ r.kind = .drop ∧ ∃ w, vr = .withheld ⟨w, r.id, r.name⟩
-
-/-- Bitwise OR of every trace row's admitted defaults. -/
-def traceDefaults (rows : List TraceRow) : Hydrators :=
-  rows.foldl (fun acc row => acc ||| row.defaultsAdmitted) 0
-
-/-- **Every fallback is reported.** A partial evaluation yields its verdict
-exactly as a complete one does (`Evaluation::verdict`,
-`models/verdict.rs:385-398`), so the engine fails open when data is missing. What it promises is reporting: `fail_open_defaults`
-goes to metrics (`metrics/mod.rs:292`) and the "why" tool (`why.rs:325`).
-
-Claim: when a post is shown, the reported fail-open defaults are exactly the
-hydrators whose failure some rule papered over with its default. These are
-the rows the "why" trace marks. -/
-def FailOpenReported : Prop :=
-  ∀ (applies : Nat → Bool) (hasMustHave : Hydrators → Bool) (failed : Hydrators)
-    (user post : List (Row P Leaf)),
-    let e := evaluateTotal applies hasMustHave failed user post
-    (∃ li m en, e.1.verdict = .shown li m en) →
-    e.1.failOpenDefaults = traceDefaults e.2
 
 end XFormalize.Visibility

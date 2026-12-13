@@ -36,7 +36,7 @@ def extendsByDrops (old : List RuleSpec) : List RuleSpec → List RuleSpec → B
 variable {P : Payloads} {Leaf : Type}
 
 /-- An interpretation of named rules respects kinds. A drop always completes
-to a withholding (`rule_spec.rs:463`), whatever the context. -/
+to a withholding (`rule_spec.rs:467-469`), whatever the context. -/
 structure RespectsKinds (inst : RuleSpec → Row P Leaf) : Prop where
   kind : ∀ s, (inst s).kind = s.kind
   drop : ∀ s, s.kind = .drop → ∃ w, (inst s).complete = some (.withholding w)

@@ -17,9 +17,9 @@ visibility-filtering client to the feed's two visibility filters, and proves:
 Cited lines are at the pinned commit (`UPSTREAM.md`).
 
 What lies outside the published code: retries happen inside `RetryingChannel`
-(`visibility-filtering-client/vf_rpc.rs:326`, from the unpublished
+(`visibility-filtering-client/vf_rpc.rs:324`, from the unpublished
 `xai_x_rpc`). The model starts from the result after retries, which is still an
-error when they are exhausted or the deadline passes (`vf_rpc.rs:433-442`).
+error when they are exhausted or the deadline passes (`vf_rpc.rs:431-440`).
 -/
 
 namespace XFormalize.HomeMixer
@@ -56,7 +56,7 @@ structure Candidate (α : Type) where
 /-- A candidate's visibility fields hold nothing the two filters would drop
 when it reaches post-selection hydration. They default to `None`, and only the
 two VF hydrators write them, except that a post re-served from the post cache
-(`CachedPostsSource`, `cached_posts_query_hydrator.rs:91-92`) carries the
+(`CachedPostsSource`, `cached_posts_query_hydrator.rs:99-100`) carries the
 values of the request that cached it. That request cached only candidates that
 passed the post-selection filters or never reached them
 (`candidate_pipeline.rs:151-184`, `redis_post_candidate_cache_side_effect.rs:43-66`),
@@ -140,7 +140,7 @@ def ancillaryVfFilter {α} (cs : List (Candidate α)) : List (Candidate α) :=
   cs.filter fun c => !(c.dropAncillaryPosts.getD false)
 
 /-- The visibility stage of both feeds: hydrate, then the two VF filters
-(`phoenix_candidate_pipeline.rs:565-567`, `reverse_chron_posts_pipeline.rs:176-177`).
+(`phoenix_candidate_pipeline.rs:569-571`, `reverse_chron_posts_pipeline.rs:176-177`).
 No other filter reads a visibility field. -/
 def vfStage {α} (r : Results) (ancillary : Candidate α → Bool) (cs : List (Candidate α)) :
     List (Candidate α) :=
