@@ -1,5 +1,6 @@
 import XFormalize.Isolation.Attention
 import XFormalize.Isolation.CandidateSet
+import XFormalize.Isolation.Kernels
 import XFormalize.Visibility.Truth
 import XFormalize.Visibility.Engine
 import XFormalize.Visibility.Claims
