@@ -150,4 +150,27 @@ theorem reply_leaks_into_for_you (hS : Sound may mat m) (c : PostCandidate T) (i
 
 end
 
+/-! ## A concrete instance -/
+
+/-- A text as the tokenizer leaves it: a list of words. -/
+abbrev Words := List String
+
+/-- A matcher for one muted word: a text matches when it contains the word. Its
+pre-check is the full match, so it is sound. -/
+def hasWord (w : String) (t : Words) : Bool := t.contains w
+
+/-- A post that says nothing muted, quoting one that says "spoiler". -/
+def quotePost : PostCandidate Words :=
+  ⟨["great", "episode"], some ["huge", "spoiler", "ahead"], alloc.vec.Vec.new _⟩
+
+/-- **The leak happens.** With "spoiler" muted, For You keeps `quotePost` and
+Following drops it. -/
+theorem quote_leak_example :
+    for_you_keeps (textOf List.isEmpty) (matcherOf (fun _ => true) hasWord hasWord) false
+      "spoiler" quotePost = ok true ∧
+    following_keeps (textOf List.isEmpty) (matcherOf (fun _ => true) hasWord hasWord) false
+      "spoiler" quotePost = ok false :=
+  quote_leaks_into_for_you List.isEmpty (fun _ => true) hasWord hasWord "spoiler"
+    (fun _ h => h) quotePost _ (by decide) rfl (by decide) (by decide)
+
 end mute

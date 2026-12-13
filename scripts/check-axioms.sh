@@ -22,7 +22,8 @@ import Mute"
     guard.compile_cond_spec guard.compile_guard_spec guard.compiled_guard_sound
     guard.compiled_guard_exact
     mute.for_you_keeps_eq mute.following_keeps_eq mute.following_drops_more
-    mute.for_you_reads_own_text mute.quote_leaks_into_for_you mute.reply_leaks_into_for_you"
+    mute.for_you_reads_own_text mute.quote_leaks_into_for_you mute.reply_leaks_into_for_you
+    mute.quote_leak_example"
 else
   dir="$root"
   imports="import XFormalize"
