@@ -15,7 +15,7 @@ in production.
 |---|---|---|
 | Rules for posts from accounts you don't follow "can only drop … The same post is allowed to a follower." | `timelineHomeRecommendations_stricter`: with X's actual rule tables, and given the same request data, the rule engine's verdict for a recommended post is exactly its `TIMELINE_HOME` verdict (the level For You uses for posts from accounts you follow), or the post is withheld by one of the 25 drop rules that `TIMELINE_HOME_RECOMMENDATIONS` adds and `TIMELINE_HOME` does not have (NSFW, spam, impersonation, DMCA, …). `extracted_stricter` states the same about the Aeneas extraction of the Rust engine. | [`Visibility/Levels.lean`](XFormalize/Visibility/Levels.lean), general form in [`Recommendations.lean`](XFormalize/Visibility/Recommendations.lean), extracted in [`Claim.lean`](aeneas/lean/VfEngine/Claim.lean) |
 | "Whether a post can be shown at all is decided separately, by visibility-filtering." | **Not when the check itself fails.** `failed_lookup_survives`: a post whose visibility lookup returned an error is never removed by the feed's two visibility filters (`VFFilter`, `AncillaryVFFilter`). `outage_keeps_everything`: if every call to visibility-filtering fails (service down, deadline passed), those filters remove nothing. By contrast, `unanswered_post_removed`: a post the service *answers around* is marked `NotEvaluated` and dropped. | [`HomeMixer/VfStage.lean`](XFormalize/HomeMixer/VfStage.lean) |
-| For You removes "posts matching the viewer's muted keywords." | **Only when the post's own text matches.** For You's filter (`ViewerMutedKeywordFilter`) reads only the post's text; the Following tab's (`FollowingViewerMutedKeywordFilter`) also reads the post it quotes and the posts it replies to. Both are extracted by Aeneas, generic in X's unpublished text matcher. `following_drops_more`: Following drops every post For You drops. `quote_leaks_into_for_you`, `reply_leaks_into_for_you`: for every matcher whose ASCII prefilter is sound, a post quoting, or replying under, a muted post is dropped from Following and kept in For You. | [`Mute/Spec.lean`](aeneas/lean/Mute/Spec.lean) |
+| For You removes "posts matching the viewer's muted keywords." | **Only when the post's own text matches.** For You's filter (`ViewerMutedKeywordFilter`) reads only the post's text; the Following tab's (`FollowingViewerMutedKeywordFilter`) also reads the post it quotes and the posts it replies to. Both are extracted by Aeneas, generic in X's unpublished text matcher. `following_drops_more`: Following drops every post For You drops. `quote_leaks_into_for_you`: for every matcher whose ASCII prefilter is sound, a post quoting a muted post is dropped from Following and kept in For You; For You fetches the quoted text before filtering, and the app shows such posts. `reply_leaks_into_for_you` is the same for reply ancestors, but For You never fetches their text (`ancestor_texts` is filled only by `ConversationGapAncestorHydrator`, which only the Following pipeline runs), so there it is a statement about the filter alone. | [`Mute/Spec.lean`](aeneas/lean/Mute/Spec.lean) |
 | "Candidates cannot attend to each other … the score for a post doesn't depend on which other posts are in the batch." | **True of the quickstart's inference kernels; not of the final score.** `fa3_isolation`, `v2_isolation`: the masks of both arms of the attention X's quickstart runs inference with (`pallas_ranker_attn_infer`: `history_candidate_mask` on H100, `ranker_attention_v2`'s segment mask elsewhere), transcribed from the Python, let a candidate read only the positions before the candidates and itself, so through any stack of layers that respects them a candidate's output depends on nothing else (`candidate_isolation`). `candidateSet_breaks_isolation`: the `candidate_set_attention` option (off by default) lets one candidate's score depend on another's. The final score is not batch-independent: see `more_reports_escape_the_label_window` under "Ranking". The repository's model configs select a third implementation, `cutedsl_ranker_varlen_attn` with candidate-only layers (Blackwell CuTe kernels over packed sequences), which is not transcribed. | [`Isolation/Kernels.lean`](XFormalize/Isolation/Kernels.lean), [`Isolation/`](XFormalize/Isolation/) |
 
 **The "only drops" theorem holds of the Rust engine, not just a model of it.**
@@ -49,7 +49,7 @@ evaluated and how the request's fact bits are filled in (`Agrees`).
 
 ## Things the proofs surfaced
 
-- **Muted words don't reach quotes or replies in For You.** For You fetches
+- **Muted words don't reach quotes in For You.** For You fetches
   the quoted post's text before filtering
   (`home-mixer/candidate_hydrators/quote_hydrator.rs:279`, run at
   `candidate_pipeline/phoenix_candidate_pipeline.rs:439`), but its muted-keyword
@@ -59,7 +59,12 @@ evaluated and how the request's fact bits are filled in (`Agrees`).
   (`filters/following_viewer_muted_keyword_filter.rs:54-56`). Visibility
   filtering's own muted-keyword rule is only in the mention-notification level
   (`visibility-filtering/rules/levels.rs:268`), so nothing else on the server
-  catches it. Whether the apps hide such posts again on the device is not in the repo.
+  catches it. Checked on the app: with a word muted, a quote of a post containing it
+  appears in For You. History: the two filters are separate copies. Following's has
+  read quoted and ancestor text since the first snapshot (2026-08-19); For You began
+  fetching quoted text in the 2026-09-08 snapshot, for `content_features.rs`, and its
+  filter was not updated. For You never fetches reply-ancestor text
+  (`ConversationGapAncestorHydrator` runs only in `reverse_chron_posts_pipeline.rs`).
 - **A failed visibility check lets the post through.** When the RPC to
   visibility-filtering fails or times out, every post in that batch gets an
   error (`visibility-filtering-client/vf_client.rs:486-492`). The hydrator
