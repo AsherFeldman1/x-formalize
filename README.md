@@ -408,3 +408,12 @@ scripts/                    upstream fetch, table generator, extraction, axiom c
 
 Upstream moves almost daily. Results hold at the pinned commit. Moving the pin
 means re-checking every cited range and regenerating the tables.
+
+## License
+
+Apache-2.0 ([`LICENSE`](LICENSE)). Parts are derived from
+[xai-org/x-algorithm](https://github.com/xai-org/x-algorithm) at `0045f53`,
+also Apache-2.0: the Rust in `aeneas/*/src` is copied from it with changes
+marked `REWRITE`, the Lean generated from that Rust by Aeneas, and
+[`Tables.lean`](XFormalize/Visibility/Tables.lean), generated from its
+`levels.rs`. Each copied file names its upstream sources in its header.
