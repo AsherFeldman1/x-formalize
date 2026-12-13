@@ -24,7 +24,9 @@ else
     XFormalize.Visibility.recommendationsStricter
     XFormalize.HomeMixer.failed_lookup_survives XFormalize.HomeMixer.outage_keeps_everything
     XFormalize.HomeMixer.unanswered_post_removed XFormalize.Isolation.candidate_isolation
-    XFormalize.Isolation.candidateSet_breaks_isolation"
+    XFormalize.Isolation.candidateSet_breaks_isolation
+    XFormalize.Visibility.Guard.compile_sound XFormalize.Visibility.Guard.compile_exact
+    XFormalize.Visibility.Guard.rule_sound XFormalize.Visibility.Guard.rule_exact"
 fi
 file="$dir/.lake/CheckAxioms.lean"
 mkdir -p "$dir/.lake"

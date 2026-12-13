@@ -7,4 +7,5 @@ import XFormalize.Visibility.Recommendations
 import XFormalize.Visibility.Spec
 import XFormalize.Visibility.Tables
 import XFormalize.Visibility.Levels
+import XFormalize.Visibility.Guard
 import XFormalize.HomeMixer.VfStage

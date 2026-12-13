@@ -98,14 +98,15 @@ def Mismatched (facts : U64) (m : U64 × U64) : Bool :=
 
 /-- **The assumption: the guard of one rule is sound in this request.** If the
 rule's inputs loaded, a fact mismatch or a missing required label means the
-rule is `False`, and an exact guard means it is `True`. This is what
-`RuleGuard::compile` (`compiled.rs:96-120`) is meant to guarantee; it is not
-proved here. -/
+rule is `False`, and an exact guard that accepts the facts and labels means it
+is `True`. This is what `RuleGuard::compile` (`compiled.rs:96-121`) is meant to
+guarantee; `XFormalize.Visibility.Guard` proves it of the compiler. -/
 structure GuardSound (failed : vf_engine.Hydrators) (facts : U64) (m : U64 × U64) (e : Entry) :
     Prop where
   skip : InputsOk failed e.2 = true → (Mismatched facts m = true ∨ e.2.rejects = true) →
     e.1.2.1.truth = .False
-  exact : InputsOk failed e.2 = true → e.2.exact = true → e.1.2.1.truth = .True
+  exact : InputsOk failed e.2 = true → Mismatched facts m = false → e.2.rejects = false →
+    e.2.exact = true → e.1.2.1.truth = .True
 
 /-- A policy as `Policy::gated` builds it (engine.rs:66-104): one hot mask per
 rule, `has_experiments` set when some rule has an experiment, and every guard
@@ -173,12 +174,15 @@ theorem stepRow_skip (applies : Nat → Bool) {failed : vf_engine.Hydrators} {fa
   · exact stepRow_ff _ _ _ (by rw [absRow_truthFast, hs.skip hi hm]; rfl)
   · exact stepRow_ff _ _ _ (by rw [absRow_truthFast, h]; rfl)
 
-/-- An exact guard only answers `True` for a rule that is `True`. -/
+/-- An exact guard that wasn't skipped only answers `True` for a rule that is `True`. -/
 theorem truth_eq {failed : vf_engine.Hydrators} {facts : U64} {m : U64 × U64} {e : Entry}
-    (hs : GuardSound failed facts m e) {ok' : Bool} (hok : ok' = true → InputsOk failed e.2 = true) :
+    (hs : GuardSound failed facts m e) {ok' : Bool}
+    (hok : ok' = true →
+      InputsOk failed e.2 = true ∧ Mismatched facts m = false ∧ e.2.rejects = false) :
     (if e.2.exact && ok' then vf_engine.Truth.True else e.1.2.1.truth) = e.1.2.1.truth := by
   cases hx : e.2.exact <;> cases ok' <;> simp
-  exact (hs.exact (hok rfl) hx).symm
+  obtain ⟨h1, h2, h3⟩ := hok rfl
+  exact (hs.exact h1 h2 h3 hx).symm
 
 theorem inputsOk_of_nf {failed : vf_engine.Hydrators} {g : vf_engine.RuleGuard}
     (h : (failed.val == 0) = true) : InputsOk failed g = true := by
@@ -535,7 +539,8 @@ theorem fold_loop_spec (p : vf_engine.Policy) (failed : vf_engine.Hydrators) (fa
            have htr : truth = rule.truth := by
              rw [truth_post]
              exact truth_eq (e := ((by_, rule, x), guard)) hsound
-               (fun h => by first | exact inputsOk_of_nf ‹_› | simpa [InputsOk] using h)
+               (fun h => ⟨by first | exact inputsOk_of_nf ‹_› | simpa [InputsOk] using h,
+                 by simp_all, by simp_all⟩)
            subst htr
            simp only [stepRow, absRow_truthFast]
            subst_vars
