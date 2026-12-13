@@ -14,6 +14,11 @@ visibility-filtering client to the feed's two visibility filters, and proves:
   post out, the client marks it `NotEvaluated` and `VFFilter` removes it. The
   client fails closed on partial answers and open on failed calls.
 
+The README's sentence has two readings, both stated below: the narrow one
+(`VfDecidesWhenAnswered`, a kept post with a verdict was allowed by it) holds
+always (`vf_decides_when_answered`); the broad one (`VfDecides`, every kept post
+has a verdict allowing it) fails in an outage (`outage_breaks_vf_decides`).
+
 Cited lines are at the pinned commit (`UPSTREAM.md`).
 
 What lies outside the published code: retries happen inside `RetryingChannel`
@@ -225,5 +230,61 @@ theorem unanswered_post_removed (chunks : List (List Nat))
     vfFilter [hydrate (getResult chunks rpc) ancillary c] = [] := by
   simp [vfFilter, hydrate, getResult, hfind, hok, chunkResults, hmissing, visibilityFields,
     shouldDropAction]
+
+/-! ## X's claim, read two ways
+
+"Whether a post can be shown at all is decided separately, by visibility-filtering."
+
+* Broad: every post the visibility stage keeps was looked up and allowed.
+* Narrow: every post the stage keeps whose lookup returned a verdict was allowed by it. -/
+
+/-- The broad reading: every kept post has a verdict, and the verdict allows it. -/
+def VfDecides (r : Results) (ancillary : Candidate α → Bool) (cs : List (Candidate α)) : Prop :=
+  ∀ c ∈ vfStage r ancillary cs, ∃ v, r c.tweetId = some (.ok v) ∧ shouldDropAction v.action = false
+
+/-- The narrow reading: a kept post with a verdict was allowed by it. -/
+def VfDecidesWhenAnswered (r : Results) (ancillary : Candidate α → Bool)
+    (cs : List (Candidate α)) : Prop :=
+  ∀ c ∈ vfStage r ancillary cs, ∀ v, r c.tweetId = some (.ok v) → shouldDropAction v.action = false
+
+theorem hydrate_tweetId (r : Results) (ancillary : Candidate α → Bool) (c : Candidate α) :
+    (hydrate r ancillary c).tweetId = c.tweetId := by
+  unfold hydrate; split <;> rfl
+
+/-- **The narrow reading holds**, whatever the service returns. -/
+theorem vf_decides_when_answered (r : Results) (ancillary : Candidate α → Bool)
+    (cs : List (Candidate α)) : VfDecidesWhenAnswered r ancillary cs := by
+  intro c hc v hv
+  simp only [vfStage, ancillaryVfFilter, vfFilter, List.mem_filter, List.mem_map] at hc
+  obtain ⟨⟨⟨c0, _, rfl⟩, hkeep⟩, _⟩ := hc
+  rw [hydrate_tweetId] at hv
+  simpa [hydrate, hv, visibilityFields] using hkeep
+
+/-- **The broad reading fails**: when every call fails, the stage keeps posts that
+have no verdict at all. -/
+theorem outage_breaks_vf_decides (chunks : List (List Nat))
+    (rpc : List Nat → Except String (Nat → Option Visibility))
+    (ancillary : Candidate α → Bool) (cs : List (Candidate α))
+    (hundropped : ∀ c ∈ cs, c.undropped)
+    (hreq : ∀ c ∈ cs, ∃ ch ∈ chunks, c.tweetId ∈ ch)
+    (hdown : ∀ ch ∈ chunks, ∃ e, rpc ch = .error e) (hne : cs ≠ []) :
+    ¬ VfDecides (getResult chunks rpc) ancillary cs := by
+  intro h
+  obtain ⟨c, hc⟩ := List.exists_mem_of_ne_nil cs hne
+  have hkept : c ∈ vfStage (getResult chunks rpc) ancillary cs := by
+    rw [outage_keeps_everything chunks rpc ancillary cs hundropped hreq hdown]; exact hc
+  obtain ⟨v, hv, _⟩ := h c hkept
+  obtain ⟨e, he⟩ := getResult_error chunks rpc c.tweetId (hreq c hc) (fun ch hch _ => hdown ch hch)
+  rw [he] at hv
+  cases hv
+
+/-- A concrete outage: one post, one chunk, and the call times out. -/
+theorem outage_breaks_vf_decides_example :
+    ¬ VfDecides (getResult [[0]] (fun _ => .error "deadline exceeded")) (fun _ => false)
+      [(⟨0, none, none, ()⟩ : Candidate Unit)] :=
+  outage_breaks_vf_decides _ _ _ _
+    (by intro c hc; simp at hc; subst hc; exact ⟨by simp, by simp⟩)
+    (by intro c hc; simp at hc; subst hc; exact ⟨[0], by simp, by simp⟩)
+    (by intro ch hch; exact ⟨_, rfl⟩) (by simp)
 
 end XFormalize.HomeMixer

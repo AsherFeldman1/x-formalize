@@ -23,14 +23,17 @@ import Mute"
     guard.compiled_guard_exact
     mute.for_you_keeps_eq mute.following_keeps_eq mute.following_drops_more
     mute.for_you_reads_own_text mute.quote_leaks_into_for_you mute.reply_leaks_into_for_you
-    mute.quote_leak_example"
+    mute.quote_leak_example mute.for_you_hides_own_muted mute.following_hides_muted
+    mute.for_you_breaks_hides_muted mute.for_you_breaks_hides_muted_example"
 else
   dir="$root"
   imports="import XFormalize"
   names="XFormalize.Visibility.timelineHomeRecommendations_stricter
     XFormalize.Visibility.recommendationsStricter
     XFormalize.HomeMixer.failed_lookup_survives XFormalize.HomeMixer.outage_keeps_everything
-    XFormalize.HomeMixer.unanswered_post_removed XFormalize.Isolation.candidate_isolation
+    XFormalize.HomeMixer.unanswered_post_removed XFormalize.HomeMixer.vf_decides_when_answered
+    XFormalize.HomeMixer.outage_breaks_vf_decides XFormalize.HomeMixer.outage_breaks_vf_decides_example
+    XFormalize.Isolation.candidate_isolation
     XFormalize.Isolation.candidateSet_breaks_isolation
     XFormalize.Isolation.fa3_isolation XFormalize.Isolation.v2_isolation
     XFormalize.Visibility.Guard.compile_sound XFormalize.Visibility.Guard.compile_exact
