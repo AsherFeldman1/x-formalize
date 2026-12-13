@@ -17,10 +17,9 @@ is dropped from Following but kept in For You (`quote_leaks_into_for_you`);
 likewise a reply under one (`reply_leaks_into_for_you`), though For You never
 fetches reply-ancestor text, so that one is about the filter alone.
 
-X's claim has two readings, both stated at the end: For You satisfies the narrow
-one (`HidesOwnMuted`, a post whose own text has a muted word is dropped) and
-breaks the broad one (`HidesMuted`, a post that shows a muted word, in its text or
-in the post it quotes, is dropped), which Following satisfies.
+X's claim is stated at the end as `HidesMuted`: a post that shows a muted word,
+in its own text or in the post it quotes, is dropped. Following satisfies it;
+For You does not.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -179,35 +178,21 @@ theorem quote_leak_example :
   quote_leaks_into_for_you List.isEmpty (fun _ => true) hasWord hasWord "spoiler"
     (fun _ h => h) quotePost _ (by decide) rfl (by decide) (by decide)
 
-/-! ## X's claim, read two ways
+/-! ## X's claim
 
 X's README: For You's filter removes "posts matching the viewer's muted keywords".
 X's Muted words settings page: you won't "see posts with those words in your Home
-timeline".
-
-* Narrow: a post whose own text has a muted word is dropped.
-* Broad: a post that shows a muted word, in its own text or in the post it quotes, is
-  dropped. -/
+timeline". A post that quotes a post shows that post's text. -/
 
 section
 variable (empty : T → Bool) (pre : M → Bool) (may mat : M → T → Bool) (m : M)
 
-/-- The narrow reading, for a filter `keeps`. -/
-def HidesOwnMuted (keeps : M → PostCandidate T → Result Bool) : Prop :=
-  ∀ c : PostCandidate T, mat m c.tweet_text = true → keeps m c = ok false
-
-/-- The broad reading, for a filter `keeps`. -/
+/-- X's claim, for a filter `keeps`: every post that shows a muted word is dropped. -/
 def HidesMuted (keeps : M → PostCandidate T → Result Bool) : Prop :=
   ∀ c : PostCandidate T, (mat m c.tweet_text || c.quoted_tweet_text.any (mat m)) = true →
     keeps m c = ok false
 
-/-- **For You satisfies the narrow reading**, for every matcher with a sound pre-check. -/
-theorem for_you_hides_own_muted (hS : Sound may mat m) :
-    HidesOwnMuted mat m (for_you_keeps (textOf empty) (matcherOf pre may mat) false) := by
-  intro c hc
-  simp [for_you_keeps_eq, hc, hS _ hc]
-
-/-- **Following satisfies the broad reading**, for every matcher with a sound pre-check
+/-- **Following keeps the promise**, for every matcher with a sound pre-check
 that matches no empty text. -/
 theorem following_hides_muted (hS : Sound may mat m) (hE : ∀ t, empty t = true → mat m t = false) :
     HidesMuted mat m (following_keeps (textOf empty) (matcherOf pre may mat) false) := by
@@ -227,7 +212,7 @@ theorem following_hides_muted (hS : Sound may mat m) (hE : ∀ t, empty t = true
     | none => simp [hq] at h
     | some q => simp [hq] at h; simp [hit_of _ h]
 
-/-- **For You breaks the broad reading**, for every matcher with a sound pre-check that
+/-- **For You breaks it**, for every matcher with a sound pre-check that
 matches some nonempty text and fails to match some text. -/
 theorem for_you_breaks_hides_muted (hS : Sound may mat m) (t q : T)
     (ht : mat m t = false) (hqe : empty q = false) (hq : mat m q = true) :
@@ -239,7 +224,7 @@ theorem for_you_breaks_hides_muted (hS : Sound may mat m) (t q : T)
   exact absurd (Result.ok_injective hdrop) (by decide)
 end
 
-/-- The broad reading fails with a concrete matcher: muting "spoiler". -/
+/-- For You breaks it with a concrete matcher: muting "spoiler". -/
 theorem for_you_breaks_hides_muted_example :
     ¬ HidesMuted hasWord "spoiler"
       (for_you_keeps (textOf List.isEmpty) (matcherOf (fun _ => true) hasWord hasWord) false) :=

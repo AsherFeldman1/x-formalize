@@ -23,7 +23,7 @@ import Mute"
     guard.compiled_guard_exact
     mute.for_you_keeps_eq mute.following_keeps_eq mute.following_drops_more
     mute.for_you_reads_own_text mute.quote_leaks_into_for_you mute.reply_leaks_into_for_you
-    mute.quote_leak_example mute.for_you_hides_own_muted mute.following_hides_muted
+    mute.quote_leak_example mute.following_hides_muted
     mute.for_you_breaks_hides_muted mute.for_you_breaks_hides_muted_example"
 else
   dir="$root"
